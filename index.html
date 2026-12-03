@@ -18,256 +18,602 @@ p.sub{color:var(--mut);margin:0 0 12px;font-size:.9rem}
 button{font:inherit;color:inherit;cursor:pointer}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px}
 .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip.sm{min-height:34px;padding:2px 12px;font-size:.85rem}
 .btn{display:block;width:100%;border:0;border-radius:12px;background:var(--acc);color:#fff;padding:14px;font-weight:700;min-height:48px}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500}
 .btn:disabled{opacity:.45}
-.top{display:flex;justify-content:space-between;align-items:center;font-size:.85rem;color:var(--mut);margin-bottom:6px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.85rem;color:var(--mut);margin-bottom:6px}
 .bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:14px}.bar i{display:block;height:100%;background:var(--acc);width:0}
 .tag{display:inline-block;font-size:.75rem;background:var(--sel);color:var(--acc);border-radius:6px;padding:2px 8px;margin-bottom:8px}
-.q{font-size:1.02rem;white-space:pre-wrap;margin:0 0 12px}
+.q{font-size:1.02rem;margin:0 0 12px}
 .hint{color:var(--mut);font-size:.85rem;margin:-4px 0 10px}
 .opt{display:flex;gap:10px;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;min-height:48px}
-.opt b{flex:0 0 1.4em;color:var(--mut)}
+.opt>b{flex:0 0 1.4em;color:var(--mut)}
+.opt .ot{flex:1;min-width:0}
 .opt.sel{border-color:var(--acc);background:var(--sel)}
 .opt.ok{border-color:var(--ok);background:var(--okbg)}
 .opt.ng{border-color:var(--ng);background:var(--ngbg)}
 .opt[disabled]{cursor:default}
-.exp{border-left:4px solid var(--acc);padding:10px 12px;background:var(--sel);border-radius:8px;margin:12px 0;font-size:.95rem;white-space:pre-wrap}
+.en,.ja{display:block}
+body.L-en .ja{display:none}
+body.L-ja .en{display:none}
+body.L-both .ja{color:var(--mut);font-size:.9em;margin-top:4px;padding-top:4px;border-top:1px dashed var(--line)}
+.why{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--bg);font-size:.88rem;line-height:1.55}
+.why b{margin-right:4px}
+.why.c b{color:var(--ok)}.why.w b{color:var(--ng)}
+.exp{border-left:4px solid var(--acc);padding:10px 12px;background:var(--sel);border-radius:8px;margin:12px 0;font-size:.95rem}
+.rv{margin:8px 0 0;padding:0;list-style:none}
+.rv li{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;font-size:.9rem}
+.rv li.c{border-color:var(--ok)}
 .res{font-size:2.4rem;font-weight:800;color:var(--acc);margin:0}
 .dom{display:flex;align-items:center;gap:8px;font-size:.85rem;margin:6px 0}.dom span:first-child{flex:0 0 46%}
 .dom .bar{flex:1;margin:0}.dom span:last-child{flex:0 0 3.2em;text-align:right}
-.hide{display:none}
 small.note{color:var(--mut);display:block;margin-top:14px;font-size:.78rem}
 </style>
 </head>
-<body>
+<body class="L-both">
 <div class="wrap" id="app"></div>
 <script>
 /* ===== データ =====
- exam: F=Foundations(CCDV-F) / P=Professional(CCDV-P), d=ドメイン番号, k=正解数(正解は選択肢配列の先頭 k 個。表示時にシャッフル) */
+ add(試験, ドメイン, 英語原文, 日本語訳, 選択肢[[英語, 日本語訳, その選択肢の解説], ...], ポイント, 正解数k, 公式サンプルか)
+ 選択肢は先頭 k 個が正解。表示時にシャッフルする。 */
 const DOM={
  F:["エージェントとワークフロー","アプリケーションと統合","Claude Code","評価・テスト・デバッグ","モデル選定と最適化","プロンプトとコンテキスト設計","セキュリティと安全性","ツールとMCP"],
  P:["高度なエージェント設計","本番統合・信頼性・グラウンディング","可観測性とモニタリング","高度なデバッグとインシデント対応","評価エンジニアリングとQA","大規模なコスト・レイテンシ最適化","ランタイムガードレールと本番セキュリティ","エージェントフリート運用"]
 };
 const Q=[];
-function add(exam,d,q,o,e,k,official){Q.push({id:exam+Q.length,exam,d,q,o,e,k:k||1,official:!!official})}
+function add(exam,d,en,ja,o,e,k,official){Q.push({id:exam+Q.length,exam,d,en,ja,o,e,k:k||1,official:!!official})}
 
-/* ---------- Foundations ---------- */
-add("F",1,`あるフィンテック企業が、請求書からフィールドを抽出し、固定の業務ルールで検証して、ERPに登録する処理を作ります。監査では「手順と順序が毎回同一であること」が求められ、エラー許容度も低い状況です。最も適したアーキテクチャはどれですか。`,
-[`手順をコードで固定したワークフローにし、抽出などの必要な箇所だけClaudeを呼び、検証と登録は決定論的なコードで行う`,`すべてのツールを与えた単一の自律エージェントに、手順の順序を自分で決めさせる`,`請求書のフィールドごとにサブエージェントを生成し、処理順序を互いに調整させるオーケストレーター`,`抽出・検証・ERP呼び出しの説明まで、1つの大きなプロンプトで一度に出力させる`],
-`手順が固定で、監査と低エラー許容が要件 → ワークフロー(順序はコードで固定し、Claudeは必要な箇所だけ)。自律エージェントは柔軟だが実行経路が非決定的で監査に不向き。サブエージェント分割や1プロンプト化は決定性を高めない。`);
-add("F",1,`Agent SDKで作ったコーディングエージェントは、ファイル編集のたびにフォーマッタを実行する必要があります。システムプロンプトに「編集後は必ずフォーマッタを実行」と書いていますが、トレースでは約10%の編集で省略されています。動作を保証する変更はどれですか。`,
-[`編集系ツールにマッチする PostToolUse hook を設定し、フォーマッタを実行させる`,`指示をシステムプロンプトの先頭に移し、大文字で強調する`,`サンプリングの temperature を下げて、指示に従いやすくする`,`エージェントがフォーマッタを実行する few-shot 例を追加する`],
-`「必ず実行」は hook で決定論的に強制する。プロンプトの強調・temperature・few-shot は確率を下げるだけで保証にならない。`);
-add("F",1,`カスタムのエージェントループが、モデルが最終回答を出した後も反復上限まで動き続けることがあります。このループは、応答テキストに "DONE" という語が含まれた場合にのみ終了します。正しい修正はどれですか。`,
-[`stop_reason でループを制御する。"tool_use" の間は継続し、"end_turn" で終了、最大反復数の安全弁も置く`,`モデルが "DONE" を出力する機会を増やすため、反復上限を引き上げる`,`システムプロンプトで "DONE" を大文字で出力するよう指示する`,`stop_reason に関係なく、最初のassistantメッセージでループを止める`],
-`終了判定は自由記述テキストではなく stop_reason で行う。tool_use なら tool_result を返して継続、end_turn で終了、さらに最大反復数の安全弁を置く。`);
-add("F",1,`トピックを調査するオーケストレーターエージェントが、大量の巨大なWebページを自分で読み込んでいます。約40ターン後に回答が劣化し、元の質問を忘れてしまいます。これを正す最適なパターンはどれですか。`,
-[`ページの読み込みを、独立したコンテキストを持つサブエージェントに委譲し、短い要約だけをオーケストレーターに返させる`,`質問が何度も繰り返されるよう、システムプロンプトにページをさらに追加する`,`設計はそのままで、より大きなコンテキストウィンドウのモデルに切り替える`,`ツール使用を無効化して、ページ取得をやめさせる`],
-`サブエージェントのコンテキスト分離で、生データを親に持ち込まない。大きなコンテキストに逃げるのは根本対応ではなく、ツール無効化は機能を失う。`);
+/* ================= Foundations ================= */
+// D1
+add("F",1,
+`A fintech team must extract fields from invoices, validate them against fixed business rules, and post them to an ERP. Auditors require that the steps and their order are identical on every run, and errors must be low-tolerance. Which architecture fits best?`,
+`あるフィンテック企業が、請求書からフィールドを抽出し、固定の業務ルールで検証して、ERPに登録する処理を作ります。監査では「手順と順序が毎回同一であること」が求められ、エラー許容度も低い状況です。最も適したアーキテクチャはどれですか。`,
+[[`A workflow with fixed steps in code, calling Claude only for the extraction step(s) and using deterministic code for validation and posting`,`手順をコードで固定したワークフローにし、抽出などの必要な箇所だけClaudeを呼び、検証と登録は決定論的なコードで行う`,`順序をコードで固定するので毎回同じ手順になり、監査できる。Claudeは非構造データの抽出という得意な部分だけに使い、検証と登録は決定論的なコードで行うので誤りを抑えられる。`],
+ [`A single autonomous agent given all tools that decides its own sequence of steps`,`すべてのツールを与えた単一の自律エージェントに、手順の順序を自分で決めさせる`,`実行順序をモデルが毎回判断するので、手順が一定にならず監査要件を満たせない。この業務に自律性の柔軟さは必要ない。`],
+ [`An orchestrator that spawns a new subagent for each invoice field and lets them negotiate the order`,`請求書のフィールドごとにサブエージェントを生成し、処理順序を互いに調整させるオーケストレーター`,`構成が複雑になるうえ、順序も非決定的になる。フィールド単位の分割は過剰で、コストと障害点が増える。`],
+ [`One large prompt that asks Claude to extract, validate, and describe the ERP call in one response`,`抽出・検証・ERP呼び出しの説明まで、1つの大きなプロンプトで一度に出力させる`,`検証をモデルの出力に頼るので、決定論的な検証にならない。ERP呼び出しを「説明」させても、実際の登録は保証されない。`]],
+`手順が固定で、監査と低エラー許容が要件 → ワークフロー。自律性は、手順を事前に決められない場合に使う。`);
+add("F",1,
+`A coding agent built with the Agent SDK must run the formatter after every file edit. The system prompt says "always run the formatter after editing", but traces show it is skipped in about 10% of edits. Which change guarantees the behavior?`,
+`Agent SDKで作ったコーディングエージェントは、ファイル編集のたびにフォーマッタを実行する必要があります。システムプロンプトに「編集後は必ずフォーマッタを実行」と書いていますが、トレースでは約10%の編集で省略されています。動作を保証する変更はどれですか。`,
+[[`Configure a PostToolUse hook matching the edit tools that runs the formatter`,`編集系ツールにマッチする PostToolUse hook を設定し、フォーマッタを実行させる`,`hook はモデルの判断と無関係にハーネスが毎回実行するので、確実に実行される。`],
+ [`Move the instruction to the top of the system prompt and capitalize it`,`指示をシステムプロンプトの先頭に移し、大文字で強調する`,`遵守率は上がるかもしれないが、実行するかどうかがモデルの裁量に残る限り、省略の可能性は消えない。`],
+ [`Lower the sampling temperature so instructions are followed more reliably`,`サンプリングの temperature を下げて、指示に従いやすくする`,`temperature は出力のばらつきを変えるだけで、指示の遵守を保証する仕組みではない。`],
+ [`Add a few-shot example of the agent running the formatter`,`エージェントがフォーマッタを実行する few-shot 例を追加する`,`例示は実行する傾向を強めるだけで、確実な実行は保証しない。`]],
+`「必ず」実行させたい処理は、プロンプトではなく hook で決定論的に強制する。`);
+add("F",1,
+`A custom agent loop sometimes keeps running until the iteration cap, even though the model already produced its final answer. The loop exits only when the response text contains the word "DONE". What is the correct fix?`,
+`カスタムのエージェントループが、モデルが最終回答を出した後も反復上限まで動き続けることがあります。このループは、応答テキストに "DONE" という語が含まれた場合にのみ終了します。正しい修正はどれですか。`,
+[[`Drive the loop by stop_reason: continue while it is "tool_use", finish on "end_turn", and keep a max-iteration safeguard`,`stop_reason でループを制御する。"tool_use" の間は継続し、"end_turn" で終了、最大反復数の安全弁も置く`,`stop_reason はAPIが返す構造化された終了理由なので、ツール呼び出し中か完了かを正確に判別できる。反復上限は暴走を防ぐ保険になる。`],
+ [`Raise the iteration cap so the model has more chances to print "DONE"`,`モデルが "DONE" を出力する機会を増やすため、反復上限を引き上げる`,`判定方法が誤ったままなので、無駄な反復とコストが増えるだけ。`],
+ [`Ask the model in the system prompt to print "DONE" in capital letters`,`システムプロンプトで "DONE" を大文字で出力するよう指示する`,`自由記述のテキストに頼る脆い判定のまま。モデルが書き忘れれば、同じ問題が起きる。`],
+ [`Stop the loop after the first assistant message regardless of stop_reason`,`stop_reason に関係なく、最初のassistantメッセージでループを止める`,`ツールを呼び出す必要がある場面で tool_result を返せなくなり、エージェントとして機能しない。`]],
+`ループの終了判定は stop_reason で行う。tool_use なら tool_result を返して続行し、end_turn なら終了する。`);
+add("F",1,
+`An orchestrator agent researching a topic reads dozens of large web pages itself. After ~40 turns its answers degrade and it forgets the original question. Which pattern best corrects this?`,
+`トピックを調査するオーケストレーターエージェントが、大量の巨大なWebページを自分で読み込んでいます。約40ターン後に回答が劣化し、元の質問を忘れてしまいます。これを正す最適なパターンはどれですか。`,
+[[`Delegate page reading to subagents with isolated context windows that return short summaries to the orchestrator`,`ページの読み込みを、独立したコンテキストを持つサブエージェントに委譲し、短い要約だけをオーケストレーターに返させる`,`大量のページは各サブエージェントが自分のコンテキストで処理し、親には要約だけが戻る。親のコンテキストが汚れないので、元の目的を保てる。`],
+ [`Add more pages to the system prompt so the question is repeated more often`,`質問が何度も繰り返されるよう、システムプロンプトにページをさらに追加する`,`コンテキストがさらに膨らみ、問題が悪化する。`],
+ [`Switch to a model with a larger context window and keep the same design`,`設計はそのままで、より大きなコンテキストウィンドウのモデルに切り替える`,`劣化を先送りするだけ。無関係なデータで注意が薄まるという根本原因は残り、コストも増える。`],
+ [`Disable tool use so the orchestrator stops fetching pages`,`ツール使用を無効化して、ページ取得をやめさせる`,`ページを取得できなくなり、調査という本来の機能を失う。`]],
+`生データはサブエージェントで処理させ、親のコンテキストには持ち込まない(コンテキスト分離)。`);
 
-add("F",2,`開発者が、カスタマーサポートのWebアプリにストリーミングのMessages API呼び出しを組み込みました。長い回答が、エラー表示なしに文の途中で終わるという報告があります。ハンドラは各 content_block_delta イベントのテキストを画面に追記し、最初の content_block_stop イベントを応答の終わりとみなしており、stop reason は読んでいません。この欠陥を最も直接的に修正する変更はどれですか。`,
-[`message_stop を終端イベントとして扱い、message_delta から stop reason を読む。出力上限で止まった応答は、完了として表示せずフラグを立てる。`,`最大出力トークンを引き上げ、長い回答が出力上限で切れにくくする。`,`非ストリーミングのリクエストに切り替え、生成完了後に全体を1回のペイロードで受け取る。`,`応答が質問に対して想定より短い場合は、指数バックオフで再試行する。`],
-`【公式サンプルの翻訳】content_block_stop は1ブロックの終端でメッセージの終端ではない。終端は message_stop、stop_reason は message_delta で読む。max_tokens 引き上げは検出にならず、非ストリーミング化は欠陥を隠すだけ、再試行は決定的な停止条件を一時エラー扱いしている。`,1,true);
-add("F",2,`Claudeが stop_reason "tool_use" と tool_use ブロック(id "toolu_01")を返しました。正しく続行するには、次のリクエストに何を含める必要がありますか。`,
-[`tool_use ブロックを含む assistant メッセージと、それに続く、tool_use_id "toolu_01" の tool_result ブロックを含む user メッセージ`,`ツールの出力をプレーンテキストにした、新しい user メッセージのみ`,`ツールの出力を含む system メッセージ`,`tool_use ブロックを取り除き、ツールの出力を含めた新しい assistant メッセージ`],
-`会話履歴に assistant の tool_use ブロックをそのまま残し、直後の user メッセージに、対応する tool_use_id を持つ tool_result を入れる。`);
-add("F",2,`あるサービスは、失敗したClaudeリクエストをすべて、バックオフ付きで最大5回再試行しています。ログには、HTTP 400 invalid_request_error(不正なツールスキーマ)の再試行が大量に出る一方、本物の429や529のエラーは再試行を使い切ることがあります。APIのエラーセマンティクスに沿った変更はどれですか。`,
-[`一時的なクラス(retry-after を尊重した429、529 overloaded、5xx、タイムアウト)のみ再試行し、400系はリクエストを修正・記録して即座に失敗させる`,`すべてのエラーを再試行するが、待ち時間を固定で長くする`,`一切再試行せず、すべてのエラーをユーザーにそのまま返す`,`400エラーは、どれかが受理してくれることを期待して別モデルで再試行する`],
-`400系は同じリクエストを再送しても直らない。429/529/5xx/タイムアウトは一時的なので、バックオフと retry-after の尊重で再試行する。`);
-add("F",2,`本番アプリが、常に最新のスナップショットを指すモデルエイリアスでClaudeを呼んでいます。プロバイダの更新後に出力形式が変わり、下流のパーサが壊れました。再発を防ぐ設定上の対応はどれですか。`,
-[`特定のモデルスナップショットIDを設定で固定し、新バージョンへの更新は回帰評価を実施したうえで意図的に行う`,`エイリアスのまま、パーサのリトライを増やす`,`プロンプト文面は固定するが、エイリアスはそのままにする`,`max_tokens を下げて、形式の違いが目立たないようにする`],
-`本番ではモデルのスナップショットを固定し、更新は回帰評価を通して意図的に行う。エイリアス追従は予告なく挙動が変わりうる。`);
-add("F",2,`30ページの同じPDFが、複数ターンのチャットで毎ターン base64 で添付され、リクエストサイズとレイテンシが膨らんでいます。最適な方法はどれですか。`,
-[`Files API で一度だけアップロードし、返された file_id をリクエストで参照する(そのブロックにプロンプトキャッシュを併用してもよい)`,`毎ターン、PDFを画像に変換する`,`毎ターン、PDFのテキストをシステムプロンプトに貼り付ける`,`最初のターン後にPDFを外し、ユーザーに内容を言い直してもらう`],
-`Files API で1回アップロードして file_id を参照する。繰り返し送るデータはプロンプトキャッシュとも相性が良い。`);
+// D2
+add("F",2,
+`A developer integrates a streaming Messages API call into a customer-support web application. Users report that long answers sometimes end mid-sentence with no error shown. The handler appends the text from each content_block_delta event to the page and treats the first content_block_stop event as the end of the response; it never reads the stop reason. Which change most directly fixes the defect?`,
+`開発者が、カスタマーサポートのWebアプリにストリーミングのMessages API呼び出しを組み込みました。長い回答が、エラー表示なしに文の途中で終わるという報告があります。ハンドラは各 content_block_delta イベントのテキストを画面に追記し、最初の content_block_stop イベントを応答の終わりとみなしており、stop reason は読んでいません。この欠陥を最も直接的に修正する変更はどれですか。`,
+[[`Treat message_stop as the terminal event and read the stop reason from message_delta, so that a response stopped at the output limit is flagged rather than shown as complete.`,`message_stop を終端イベントとして扱い、message_delta から stop reason を読む。出力上限で止まった応答は、完了として表示せずフラグを立てる。`,`content_block_stop は1ブロックの終わりでしかなく、メッセージの終端は message_stop。message_delta の stop_reason(max_tokens など)を読めば、切り詰めを検出してユーザーに示せる。`],
+ [`Increase the maximum output tokens so that long answers are less likely to be cut off by the output limit before they finish.`,`最大出力トークンを引き上げ、長い回答が出力上限で切れにくくする。`,`切れる頻度は下がるが、切れたときに検出できないという欠陥は残る。`],
+ [`Switch to a non-streaming request so that the full response arrives in a single payload once generation has finished.`,`非ストリーミングのリクエストに切り替え、生成完了後に全体を1回のペイロードで受け取る。`,`欠陥を隠すだけで、ストリーミングの体験を失う。非ストリーミングでも stop_reason を読まなければ、切り詰めは検出できない。`],
+ [`Retry the request with exponential backoff whenever a response arrives shorter than the length expected for the question.`,`応答が質問に対して想定より短い場合は、指数バックオフで再試行する。`,`出力上限による停止は決定的な条件で、一時的な障害ではない。再試行しても同じ結果になり、コストが増える。`]],
+`ストリーミングの終端は message_stop、停止理由は message_delta の stop_reason で読む。`,1,true);
+add("F",2,
+`Claude returns stop_reason "tool_use" with a tool_use block (id "toolu_01"). What must the next request contain to continue correctly?`,
+`Claudeが stop_reason "tool_use" と tool_use ブロック(id "toolu_01")を返しました。正しく続行するには、次のリクエストに何を含める必要がありますか。`,
+[[`The assistant message including the tool_use block, followed by a user message containing a tool_result block with tool_use_id "toolu_01"`,`tool_use ブロックを含む assistant メッセージと、それに続く、tool_use_id "toolu_01" の tool_result ブロックを含む user メッセージ`,`APIは tool_use と tool_result を tool_use_id で対応づける。assistant 側の tool_use を履歴に残し、次の user ターンで結果を返すのが正しい形式。`],
+ [`Only a new user message with the tool output as plain text`,`ツールの出力をプレーンテキストにした、新しい user メッセージのみ`,`tool_result ブロックでないと、どの呼び出しの結果か対応づけられない。対応する tool_result が無いと、リクエストはエラーになる。`],
+ [`A system message containing the tool output`,`ツールの出力を含む system メッセージ`,`Messages API に system ロールのメッセージは無い(system はトップレベルのパラメータ)。ツールの結果を渡す場所でもない。`],
+ [`A new assistant message containing the tool output, with the tool_use block removed`,`tool_use ブロックを取り除き、ツールの出力を含めた新しい assistant メッセージ`,`ツールの結果は user 側から返すもの。tool_use を消すと、履歴の整合性が崩れる。`]],
+`tool_use は履歴に残し、直後の user メッセージで、同じ tool_use_id の tool_result を返す。`);
+add("F",2,
+`A service retries every failed Claude request up to 5 times with backoff. Logs show many retries of HTTP 400 invalid_request_error (a malformed tool schema) while genuine 429 and 529 errors sometimes exhaust retries. Which change is consistent with the API's error semantics?`,
+`あるサービスは、失敗したClaudeリクエストをすべて、バックオフ付きで最大5回再試行しています。ログには、HTTP 400 invalid_request_error(不正なツールスキーマ)の再試行が大量に出る一方、本物の429や529のエラーは再試行を使い切ることがあります。APIのエラーセマンティクスに沿った変更はどれですか。`,
+[[`Retry only transient classes (429 with retry-after honored, 529 overloaded, 5xx, timeouts) and fail fast on 400-class errors after fixing/logging the request`,`一時的なクラス(retry-after を尊重した429、529 overloaded、5xx、タイムアウト)のみ再試行し、400系はリクエストを修正・記録して即座に失敗させる`,`一時的なエラーは待てば成功しうるが、400はリクエストの内容を直さない限り失敗し続ける。エラーの種類で分岐するのが正しい。`],
+ [`Retry all errors, but with a longer fixed delay`,`すべてのエラーを再試行するが、待ち時間を固定で長くする`,`400の無駄な再試行が残り、本当に再試行すべき429/529の回数も圧迫する。固定の待ち時間は retry-after も無視している。`],
+ [`Never retry anything and surface every error to the user`,`一切再試行せず、すべてのエラーをユーザーにそのまま返す`,`429や529は一時的なので、再試行すれば成功する可能性が高い。すべて失敗扱いにすると可用性が下がる。`],
+ [`Retry 400 errors with a different model so one of them accepts the schema`,`400エラーは、どれかが受理してくれることを期待して別モデルで再試行する`,`スキーマの不正はリクエスト自体の問題で、モデルを変えても失敗する。`]],
+`再試行するのは一時的なエラー(429/529/5xx/タイムアウト)だけ。400系は修正しない限り直らない。`);
+add("F",2,
+`A production app calls Claude with a model alias that always points to the newest snapshot. After a provider update, output formatting changes and downstream parsers break. What configuration practice prevents a repeat?`,
+`本番アプリが、常に最新のスナップショットを指すモデルエイリアスでClaudeを呼んでいます。プロバイダの更新後に出力形式が変わり、下流のパーサが壊れました。再発を防ぐ設定上の対応はどれですか。`,
+[[`Pin a specific model snapshot ID in configuration, and upgrade deliberately after running regression evals on the new version`,`特定のモデルスナップショットIDを設定で固定し、新バージョンへの更新は回帰評価を実施したうえで意図的に行う`,`スナップショットIDを固定すれば、意図しないタイミングで挙動が変わらない。更新は評価で確認してから行える。`],
+ [`Keep the alias and add more parser retries`,`エイリアスのまま、パーサのリトライを増やす`,`形式が変わった出力は、何度パースしても失敗する。予告なしのモデル変更という原因も放置したまま。`],
+ [`Pin the prompt text but keep the alias`,`プロンプト文面は固定するが、エイリアスはそのままにする`,`プロンプトを固定しても、モデルが変われば出力は変わる。`],
+ [`Lower max_tokens so formatting differences are less visible`,`max_tokens を下げて、形式の違いが目立たないようにする`,`形式の違いは隠れない。出力が途中で切れて、別の障害を生む。`]],
+`本番ではモデルのスナップショットを固定し、更新は回帰評価を経て意図的に行う。`);
+add("F",2,
+`The same 30-page PDF is attached in base64 on every turn of a multi-turn chat, inflating request size and latency. Which approach is best?`,
+`30ページの同じPDFが、複数ターンのチャットで毎ターン base64 で添付され、リクエストサイズとレイテンシが膨らんでいます。最適な方法はどれですか。`,
+[[`Upload it once through the Files API and reference the returned file_id in requests (optionally with prompt caching on that block)`,`Files API で一度だけアップロードし、返された file_id をリクエストで参照する(そのブロックにプロンプトキャッシュを併用してもよい)`,`一度アップロードしてIDで参照すれば、毎回大きなデータを送らずに済む。繰り返し使う内容なので、キャッシュとも相性が良い。`],
+ [`Convert the PDF to an image on every turn`,`毎ターン、PDFを画像に変換する`,`変換と送信のコストは毎ターンかかったまま。テキスト情報も失われやすい。`],
+ [`Paste the PDF text into the system prompt on every turn`,`毎ターン、PDFのテキストをシステムプロンプトに貼り付ける`,`毎ターン大量のトークンを送る点は変わらず、レイアウトや図の情報も失う。`],
+ [`Remove the PDF after the first turn and ask the user to re-describe it`,`最初のターン後にPDFを外し、ユーザーに内容を言い直してもらう`,`後のターンで文書を参照できず、回答の質が下がる。ユーザーの負担も大きい。`]],
+`繰り返し使うファイルは Files API で一度アップロードし、file_id で参照する。`);
 
-add("F",3,`プロジェクト共有の .claude/settings.json で、Bashコマンド "rm -rf" が deny されています。ある開発者が個人のユーザー設定にその allow ルールを追加しました。さらに組織が managed(エンタープライズ)設定を配布している場合、適用について最も正確な説明はどれですか。`,
-[`managed 設定は優先順位の最上位で、ユーザー設定やプロジェクト設定では上書きできない。個人の allow では、強制された deny は解除されない`,`開発者に最も近いので、常にユーザー設定が優先される`,`最後に編集されたファイルが優先される`,`設定ファイルは助言にすぎず、Claudeが実行時にどれに従うか決める`],
-`設定の優先順位は managed(組織ポリシー)が最上位で、ユーザー/プロジェクト設定では上書きできない。deny は allow より強い。`);
-add("F",3,`あるチームが、リリースノート作成のための、再利用可能な複数ステップの手順(指示、補助スクリプト、参照ドキュメント)を用意したいと考えています。Claudeには関連するときだけ読み込ませ、リポジトリをまたいで共有できる必要があります。最も適した仕組みはどれですか。`,
-[`Claudeが必要時に読み込む Skill(必要なら plugin にパッケージ化)`,`すべての CLAUDE.md に常設する段落`,`PostToolUse hook`,`手順を覚えておくことだけが役割のサブエージェント`],
-`手順書+スクリプト+参照資料を必要時だけ読み込ませたい → Skill。常時ロードの CLAUDE.md はコンテキストを圧迫し、hook は決定論的な強制向け。`);
-add("F",3,`CIジョブでClaude Codeを非対話で実行する必要があります。承認する人はおらず、結果はスクリプトで解析します。適した方法はどれですか。`,
-[`ヘッドレスモード(claude -p "<task>")でJSON出力を使い、ツールの許可リスト/権限設定を明示する`,`対話TUIをターミナルマルチプレクサ内で動かし、画面をスクレイピングする`,`どのランナーでも、制限なしに全権限をバイパスする設定を使う`,`開発者に出力を手で貼り付けてもらう`],
-`CIではヘッドレス(-p)+構造化出力+最小権限の許可設定。無制限の権限バイパスは安全でない。`);
+// D3
+add("F",3,
+`A project's shared .claude/settings.json denies the Bash command "rm -rf". A developer adds an allow rule for it in their personal user settings. In an organization that also deploys managed (enterprise) settings, which statement is most accurate about enforcement?`,
+`プロジェクト共有の .claude/settings.json で、Bashコマンド "rm -rf" が deny されています。ある開発者が個人のユーザー設定にその allow ルールを追加しました。さらに組織が managed(エンタープライズ)設定を配布している場合、適用について最も正確な説明はどれですか。`,
+[[`Managed settings sit at the top of the precedence order and cannot be overridden by user or project settings; a personal allow does not remove an enforced deny`,`managed 設定は優先順位の最上位で、ユーザー設定やプロジェクト設定では上書きできない。個人の allow では、強制された deny は解除されない`,`managed 設定は組織が強制するためのもので、下位の設定からは上書きできない。また、deny は allow より優先される。`],
+ [`User settings always win because they are closest to the developer`,`開発者に最も近いので、常にユーザー設定が優先される`,`ユーザー設定は優先順位が低い。個人の設定で組織やプロジェクトのセキュリティ方針を外せたら、方針の意味がない。`],
+ [`Whichever file was edited most recently wins`,`最後に編集されたファイルが優先される`,`優先順位は設定の階層で決まり、編集時刻とは関係ない。`],
+ [`Settings files are advisory; Claude decides at run time which to follow`,`設定ファイルは助言にすぎず、Claudeが実行時にどれに従うか決める`,`権限の設定はハーネスが強制するもので、モデルの判断には委ねられない。`]],
+`設定の優先順位は managed が最上位。deny は allow より強い。`);
+add("F",3,
+`A team wants a repeatable multi-step procedure (instructions, a helper script, and reference docs) for producing release notes. Claude should load it only when relevant and the procedure should be shareable across repos. Which mechanism fits best?`,
+`あるチームが、リリースノート作成のための、再利用可能な複数ステップの手順(指示、補助スクリプト、参照ドキュメント)を用意したいと考えています。Claudeには関連するときだけ読み込ませ、リポジトリをまたいで共有できる必要があります。最も適した仕組みはどれですか。`,
+[[`A Skill (optionally packaged in a plugin) that Claude loads on demand`,`Claudeが必要時に読み込む Skill(必要なら plugin にパッケージ化)`,`Skill は説明文をもとに、関連するときだけ本体を読み込む。スクリプトや参照資料も同梱でき、plugin で他のリポジトリにも配布できる。`],
+ [`A permanent paragraph in every CLAUDE.md`,`すべての CLAUDE.md に常設する段落`,`CLAUDE.md は毎セッション必ず読み込まれるので、関係ない作業でもコンテキストを消費する。複数リポジトリの CLAUDE.md を同期するのも手間。`],
+ [`A PostToolUse hook`,`PostToolUse hook`,`hook はツール実行後に決まった処理を必ず走らせる仕組みで、手順書を必要に応じて参照させる用途ではない。`],
+ [`A subagent whose only job is to remember the procedure`,`手順を覚えておくことだけが役割のサブエージェント`,`サブエージェントは、独立したコンテキストで作業を任せる仕組みで、知識の保管庫ではない。手順は結局どこかに書く必要がある。`]],
+`必要なときだけ読み込む手順・スクリプト・資料のセットは Skill にする。`);
+add("F",3,
+`A CI job must run Claude Code non-interactively, with no human to approve prompts, and parse the result in a script. Which approach fits?`,
+`CIジョブでClaude Codeを非対話で実行する必要があります。承認する人はおらず、結果はスクリプトで解析します。適した方法はどれですか。`,
+[[`Run in headless mode (claude -p "<task>") with JSON output, and an explicit tool allowlist / permission configuration`,`ヘッドレスモード(claude -p "<task>")でJSON出力を使い、ツールの許可リスト/権限設定を明示する`,`-p で非対話で実行でき、JSON出力ならスクリプトで解析できる。許可するツールを明示すれば、承認する人がいなくても安全に動かせる。`],
+ [`Run the interactive TUI inside a terminal multiplexer and scrape the screen`,`対話TUIをターミナルマルチプレクサ内で動かし、画面をスクレイピングする`,`不安定で壊れやすい。非対話実行の正式な手段があるので、使う理由がない。`],
+ [`Use bypass-all-permissions with no restrictions on any runner`,`どのランナーでも、制限なしに全権限をバイパスする設定を使う`,`承認する人がいない環境で無制限の権限を与えるのは危険。必要なツールだけを許可すべき。`],
+ [`Ask developers to paste the output manually`,`開発者に出力を手で貼り付けてもらう`,`自動化というCIの目的に反する。`]],
+`CIでは、ヘッドレスモード(-p)+構造化出力+最小限の許可設定で実行する。`);
 
-add("F",4,`あるチームが、サポート回答の採点にLLM判定器を使い、回帰チェックに頼ろうとしています。最初に何をすべきですか。`,
-[`回答のサンプルに人手でラベルを付け、判定器との一致度を測り、一致が許容できるまでルーブリックを改善する`,`LLMは客観的なので、すぐに判定器を使う`,`判定器をやめ、1つの正解例との文字列完全一致に置き換える`,`ばらつきを捉えるため、判定器の temperature を上げる`],
-`LLM-as-judge は、人手ラベルで較正(一致率/κの測定)してから使う。`);
-add("F",4,`トレースでは、検索ツールが正しいレコード全体を返していましたが、ハーネスがツール結果を先頭2,000文字に切り詰めてから返していました。その結果、最終回答は切り捨てられたフィールドを誤って述べています。欠陥の所在と正しい対処はどれですか。`,
-[`統合層の問題。プロンプトを変えるのではなく、切り詰めを直す(関連フィールドだけの最小結果を返す)`,`モデル出力の問題。システムプロンプトに「ハルシネーションしないこと」を追加する`,`モデル出力の問題。より大きなモデルティアに切り替える`,`データ層の問題。元のデータベースを再インデックスする`],
-`原因はモデルではなくハーネスの切り詰め。症状(プロンプト)ではなく原因に対処する。`);
-add("F",4,`新しいモデルバージョンに移行する前に、挙動の退行を検出する最も妥当な方法はどれですか。`,
-[`固定のゴールデンセットを新旧両バージョンに流し、カテゴリ別にスコアを比べ、失敗例を確認する`,`手作業で5つのプロンプトを試し、問題なさそうか確認する`,`以前うまくいったプロンプトは今後もうまくいくと仮定する`,`平均レイテンシだけを比較する`],
-`固定のゴールデンセットで新旧を比較し、カテゴリ別に差分を見る。`);
+// D4
+add("F",4,
+`A team uses an LLM judge to grade support answers and wants to rely on it for regression checks. What should they do first?`,
+`あるチームが、サポート回答の採点にLLM判定器を使い、回帰チェックに頼ろうとしています。最初に何をすべきですか。`,
+[[`Label a sample of answers by humans, measure the judge's agreement with those labels, and revise the rubric until agreement is acceptable`,`回答のサンプルに人手でラベルを付け、判定器との一致度を測り、一致が許容できるまでルーブリックを改善する`,`判定器の採点が人の判断とどれだけ一致するかを測らなければ、その結果を信頼する根拠がない。`],
+ [`Use the judge immediately because LLMs are objective`,`LLMは客観的なので、すぐに判定器を使う`,`LLM判定器にも、位置バイアスや長い回答を好む傾向などがある。較正なしでは信頼できない。`],
+ [`Replace the judge with string equality against one reference answer`,`判定器をやめ、1つの正解例との文字列完全一致に置き換える`,`自由記述の回答は、正しくても言い回しが違う。完全一致では品質を測れない。`],
+ [`Increase the judge's temperature to capture more variation`,`ばらつきを捉えるため、判定器の temperature を上げる`,`判定がばらつくだけで、精度は上がらない。判定器は安定しているほうがよい。`]],
+`LLM-as-judge は、人手ラベルとの一致度で較正してから使う。`);
+add("F",4,
+`A trace shows a lookup tool returned the full correct record, but the harness truncated the tool result to the first 2,000 characters before sending it back. The final answer then misstates a field that was cut off. Where is the defect and what is the right fix?`,
+`トレースでは、検索ツールが正しいレコード全体を返していましたが、ハーネスがツール結果を先頭2,000文字に切り詰めてから返していました。その結果、最終回答は切り捨てられたフィールドを誤って述べています。欠陥の所在と正しい対処はどれですか。`,
+[[`Integration layer: fix the truncation (return a minimal, relevant field set) instead of changing the prompt`,`統合層の問題。プロンプトを変えるのではなく、切り詰めを直す(関連フィールドだけの最小結果を返す)`,`トレースが示す通り、モデルは正しいデータを受け取っていない。統合層の切り詰めを直せば、原因そのものが消える。`],
+ [`Model output: add "do not hallucinate" to the system prompt`,`モデル出力の問題。システムプロンプトに「ハルシネーションしないこと」を追加する`,`モデルは欠けた入力から推測しているだけで、プロンプトでは欠けた情報を補えない。`],
+ [`Model output: switch to a larger model tier`,`モデル出力の問題。より大きなモデルティアに切り替える`,`入力が欠けている限り、どのモデルでも正しく答えられない。`],
+ [`Data layer: re-index the source database`,`データ層の問題。元のデータベースを再インデックスする`,`ツールは正しいレコードを返しており、データ層に問題はない。`]],
+`障害が統合層とモデル出力のどちらに由来するかを切り分け、症状ではなく原因に対処する。`);
+add("F",4,
+`Before moving to a newer model version, what is the most defensible way to detect behavior regressions?`,
+`新しいモデルバージョンに移行する前に、挙動の退行を検出する最も妥当な方法はどれですか。`,
+[[`Run a fixed golden set through both versions and compare scores per category, reviewing the failures`,`固定のゴールデンセットを新旧両バージョンに流し、カテゴリ別にスコアを比べ、失敗例を確認する`,`同じ入力で新旧を比べるので、差分がモデル由来だと分かる。カテゴリ別に見れば、どこが退行したかも特定できる。`],
+ [`Try five prompts by hand and check they look fine`,`手作業で5つのプロンプトを試し、問題なさそうか確認する`,`件数が少なく再現性もないので、退行を見逃しやすい。`],
+ [`Assume prompts that worked before will keep working`,`以前うまくいったプロンプトは今後もうまくいくと仮定する`,`モデルが変われば挙動も変わりうる。根拠のない仮定。`],
+ [`Compare only average latency`,`平均レイテンシだけを比較する`,`速度しか分からず、出力の品質や形式の退行は見えない。`]],
+`モデル更新の前に、固定のゴールデンセットで新旧を比較する。`);
 
-add("F",5,`ドキュメントレビューのサービスは、毎回のリクエストで、同一のシステムプロンプトとツール定義(数千トークン)、顧客ごとのポリシー文書(1日に数回変わる)、ユーザーの質問、の順に送っています。チームはプロンプトキャッシュを有効にしましたが、ブレークポイントを1つ、ユーザーの質問の後ろに置きました。使用量データではキャッシュ読み取りがほぼなく、入力トークンが依然として主要なコストです。モデルの挙動を変えずに、最大のコスト削減が得られる変更はどれですか。`,
-[`システムプロンプトとツール定義の後ろにブレークポイントを1つ、ポリシー文書の後ろにもう1つ置き、各プレフィックスをそれぞれの更新頻度で再利用できるようにする。`,`既存のブレークポイントのキャッシュ有効期間を延ばし、同じ顧客の次のリクエストまでエントリが残るようにする。`,`レビュー工程をより小さいモデルティアに切り替え、同じ入力トークンを低い単価で課金されるようにする。`,`システムプロンプトとツール説明を短くし、キャッシュの有無にかかわらず毎回送るトークンを減らす。`],
-`【公式サンプルの翻訳】キャッシュは先頭からの完全一致プレフィックス。質問の後ろに置くと毎回プレフィックスが異なり再利用されない。変化頻度で層状にブレークポイントを置く。`,1,true);
-add("F",5,`夜間ジョブで20万件のサポートチケットを分類します。結果は朝までに必要で、レイテンシよりコストが重要です。最もコスト効率が良い選択肢はどれですか。`,
-[`Message Batches API でリクエストを送信する`,`リアルタイムAPIでストリーミングしながら1件ずつ送る`,`精度のため、全チケットで最大のモデルティアを使う`,`できるだけ多くの同時接続で並列に実行する`],
-`緊急でない大量処理は Batch API(通常より割安・非同期)。`);
-add("F",5,`エンジニアが temperature を0にして、バイト単位で同一の出力を期待するテストを書きました。ときどきテストが失敗します。最も適切な解釈と対応はどれですか。`,
-[`temperature 0 でも出力がわずかに変わることはある。文字列の完全一致ではなく、スキーマに合致し意味的に検証された結果をアサートする`,`APIが壊れているので、失敗のたびにサポートへ連絡する`,`安定させるため temperature を1に上げる`,`保存済みの文字列と一致するまで再試行する`],
-`temperature 0 でも完全な再現性は保証されない。厳密一致ではなく、構造と意味で検証する。`);
-add("F",5,`リクエストルーターは、非常に大量のメッセージを、1秒未満で6種類の単純な意図に分類する必要があります。最も根拠のある選択はどれですか。`,
-[`最小・最速のモデルティアを使い、ゴールデンセットで精度が十分なことを検証する`,`品質が常に最重要なので、最大のティアを使う`,`すべてのリクエストで最大 effort の extended thinking を使う`,`リクエストごとにランダムにモデルを選ぶ`],
-`単純な分類+低レイテンシ+大量 → 小型モデルを、評価で裏付けて採用する。`);
+// D5
+add("F",5,
+`A document-review service sends every request with the same system prompt and tool definitions (several thousand tokens), followed by a per-customer policy document that changes a few times a day, followed by the user's question. The team enabled prompt caching by placing a single cache breakpoint after the user's question. Usage data shows almost no cache reads, and input tokens remain the dominant cost. Which change produces the largest cost reduction without changing the model's behavior?`,
+`ドキュメントレビューのサービスは、毎回のリクエストで、同一のシステムプロンプトとツール定義(数千トークン)、顧客ごとのポリシー文書(1日に数回変わる)、ユーザーの質問、の順に送っています。チームはプロンプトキャッシュを有効にしましたが、ブレークポイントを1つ、ユーザーの質問の後ろに置きました。使用量データではキャッシュ読み取りがほぼなく、入力トークンが依然として主要なコストです。モデルの挙動を変えずに、最大のコスト削減が得られる変更はどれですか。`,
+[[`Place one breakpoint after the system prompt and tool definitions and a second after the policy document, so each prefix is reused on its own schedule.`,`システムプロンプトとツール定義の後ろにブレークポイントを1つ、ポリシー文書の後ろにもう1つ置き、各プレフィックスをそれぞれの更新頻度で再利用できるようにする。`,`キャッシュは、先頭からブレークポイントまでの完全一致で効く。静的部分と顧客ごとの部分を分ければ、静的部分は全顧客で、ポリシー部分は同じ顧客の質問間で再利用できる。モデルが見る内容は変わらない。`],
+ [`Extend the cache lifetime on the existing breakpoint so that cached entries survive longer between one request and the next from the same customer.`,`既存のブレークポイントのキャッシュ有効期間を延ばし、同じ顧客の次のリクエストまでエントリが残るようにする。`,`質問の後ろにあるブレークポイントは毎回プレフィックスが異なり、一度もヒットしない。そのエントリを長く残しても意味がない。`],
+ [`Switch the review step to a smaller model tier so that the same input tokens are billed at a lower per-token rate.`,`レビュー工程をより小さいモデルティアに切り替え、同じ入力トークンを低い単価で課金されるようにする。`,`単価は下がるが、モデルが変わるので挙動と品質も変わる。「挙動を変えずに」という条件に反する。`],
+ [`Shorten the system prompt and tool descriptions so that fewer input tokens are sent on each request, cached or not.`,`システムプロンプトとツール説明を短くし、キャッシュの有無にかかわらず毎回送るトークンを減らす。`,`削減効果が小さく、説明を削れば挙動が変わるおそれもある。`]],
+`ブレークポイントは、内容が変わる頻度ごとに層状に置く。`,1,true);
+add("F",5,
+`A nightly job classifies 200,000 support tickets. Results are needed by morning, and cost matters more than latency. Which option is most cost-effective?`,
+`夜間ジョブで20万件のサポートチケットを分類します。結果は朝までに必要で、レイテンシよりコストが重要です。最もコスト効率が良い選択肢はどれですか。`,
+[[`Submit the requests through the Message Batches API`,`Message Batches API でリクエストを送信する`,`結果は非同期で返るが、通常の料金より割安。朝までに終わればよい大量処理に最適。`],
+ [`Send them one by one through the real-time API with streaming`,`リアルタイムAPIでストリーミングしながら1件ずつ送る`,`即時性が不要なのに通常の料金を払うことになる。ストリーミングはコスト削減にならない。`],
+ [`Use the largest model tier for better accuracy on all tickets`,`精度のため、全チケットで最大のモデルティアを使う`,`単純な分類に最大のモデルは過剰で、コストが大きく増える。`],
+ [`Run them in parallel with as many concurrent connections as possible`,`できるだけ多くの同時接続で並列に実行する`,`レート制限に当たりやすく、料金も通常のまま。`]],
+`急がない大量処理は Batch API で安く処理する。`);
+add("F",5,
+`An engineer sets temperature to 0 and writes tests that expect byte-identical output. Occasionally the test fails. What is the best interpretation and response?`,
+`エンジニアが temperature を0にして、バイト単位で同一の出力を期待するテストを書きました。ときどきテストが失敗します。最も適切な解釈と対応はどれですか。`,
+[[`Outputs can still vary slightly even at temperature 0; assert on schema-valid, semantically checked results rather than exact strings`,`temperature 0 でも出力がわずかに変わることはある。文字列の完全一致ではなく、スキーマに合致し意味的に検証された結果をアサートする`,`temperature 0 でも、完全な再現性は保証されない。テストは構造と意味で検証するのが堅牢。`],
+ [`The API is broken; open a support ticket for every failure`,`APIが壊れているので、失敗のたびにサポートへ連絡する`,`仕様上ありうる挙動で、障害ではない。`],
+ [`Raise temperature to 1 to stabilize results`,`安定させるため temperature を1に上げる`,`ランダム性が増すので、ばらつきはむしろ大きくなる。`],
+ [`Retry until the output matches the stored string`,`保存済みの文字列と一致するまで再試行する`,`テストの意味がなくなり、コストと時間も無駄になる。`]],
+`LLMの出力は非決定的でありうる前提で、テストを設計する。`);
+add("F",5,
+`A request router must label incoming messages into 6 simple intents in under one second at very high volume. Which selection is best justified?`,
+`リクエストルーターは、非常に大量のメッセージを、1秒未満で6種類の単純な意図に分類する必要があります。最も根拠のある選択はどれですか。`,
+[[`The smallest/fastest model tier, validated against a golden set to confirm accuracy is sufficient`,`最小・最速のモデルティアを使い、ゴールデンセットで精度が十分なことを検証する`,`単純な分類なら小型モデルで足りることが多く、速度とコストの要件も満たせる。評価で精度を確かめれば、選定の根拠になる。`],
+ [`The largest tier, since quality always matters most`,`品質が常に最重要なので、最大のティアを使う`,`1秒未満・大量という要件に対して、レイテンシとコストが合わない。最大モデルが必要だという根拠もない。`],
+ [`Extended thinking at maximum effort on every request`,`すべてのリクエストで最大 effort の extended thinking を使う`,`思考トークンでレイテンシとコストが大きく増える。単純な分類には不要。`],
+ [`A model chosen at random per request`,`リクエストごとにランダムにモデルを選ぶ`,`品質もコストも予測できず、選定の根拠がない。`]],
+`モデルティアは、要件(品質・レイテンシ・コスト)と評価結果で選ぶ。`);
 
-add("F",6,`Claude Codeの同一セッションが3時間続き、アシスタントが序盤に示した規約を無視し始めました。コンテキストは古いテストログでいっぱいです。挙動を回復させる最善の対応はどれですか。`,
-[`何を残すか指示してコンテキストをコンパクションする(または新しいセッションを始める)。恒久的な規約は CLAUDE.md に書く`,`そのまま続け、毎回のメッセージで規約を繰り返す`,`max_tokens を増やす`,`ログが減るよう、ツールを無効にする`],
-`コンパクション/新規セッションで不要なログを捨て、恒久ルールは CLAUDE.md に置く。`);
-add("F",6,`プロンプトでJSONを要求していますが、モデルがときどき前後に文章やマークダウンのフェンスを付けるため、下流の json.loads が失敗することがあります。最も堅牢な解決策はどれですか。`,
-[`構造化出力/スキーマ制約のあるツールを使い、結果をスキーマで検証し、フォールバック用に防御的なパースも加える`,`プロンプトに「JSONだけを出力して!!!」と書き加えるだけにする`,`json.loads を try/except で囲み、失敗は黙って捨てる`,`代わりにYAMLで出力させる`],
-`スキーマ強制+検証+フォールバックのパースを組み合わせる。プロンプトの念押しだけでは保証にならず、黙って捨てるのはデータ欠損。`);
-add("F",6,`契約書QAボットは、与えられた文書だけから回答し、出典を示し、答えが無い場合はそう伝える必要があります。最も良いリクエスト設計はどれですか。`,
-[`文書をID付きのタグ付きブロックで渡し、根拠となる箇所を引用してIDを示すよう指示し、「文書内に見つからない」という回答を明示的に許可する`,`文書が不明確なときは、一般知識で答えるよう指示する`,`ユーザーをがっかりさせないよう、常に最も可能性の高い答えを求める`,`トークン節約のため、文書IDを省く`],
-`文書にIDを付け、根拠の引用と「見つからない」を明示的に許可する。`);
-add("F",6,`要約プロンプトの出力が、呼び出しごとに構造が変わります(箇条書きのときも段落のときもある)。一貫性を最も直接的に高めるプロンプト修正はどれですか。`,
-[`望む形式の多様な例を2〜3個追加し、出力の制約を明示する`,`指示に「一貫して」という語を加える`,`プロンプト全体を小文字でuserメッセージに移す`,`出力トークン数を増やす`],
-`形式は few-shot の例と出力制約で固定する。`);
-add("F",6,`コーパス全体をコンテキストに入れる代わりに、関連する箇所だけを検索して取り込む方が明らかに有利なのは、どの状況ですか。`,
-[`1時間ごとに更新される、5,000万トークンのナレッジベース`,`めったに変わらず、1日中参照される40ページのポリシー`,`5ページだけのFAQ`,`すべてのリクエストで使う短い用語集`],
-`巨大で頻繁に更新されるコーパスは検索(RAG)。小さく安定したものは、全文投入+キャッシュのほうが簡単で安価。`);
+// D6
+add("F",6,
+`After three hours in one Claude Code session, the assistant starts ignoring conventions stated early on, and the context is full of old test logs. Which action best restores behavior?`,
+`Claude Codeの同一セッションが3時間続き、アシスタントが序盤に示した規約を無視し始めました。コンテキストは古いテストログでいっぱいです。挙動を回復させる最善の対応はどれですか。`,
+[[`Compact the conversation with instructions on what to keep (or start a fresh session), and put durable conventions in CLAUDE.md`,`何を残すか指示してコンテキストをコンパクションする(または新しいセッションを始める)。恒久的な規約は CLAUDE.md に書く`,`不要なログを取り除けば、注意が本来の指示に戻る。長く守るべき規約は、毎セッション読み込まれる CLAUDE.md に置くのが確実。`],
+ [`Keep going and repeat the convention in every message`,`そのまま続け、毎回のメッセージで規約を繰り返す`,`コンテキストはさらに膨らみ、ログの蓄積という根本原因も残る。`],
+ [`Increase max_tokens`,`max_tokens を増やす`,`出力の上限を変えるだけで、入力コンテキストの肥大化とは関係ない。`],
+ [`Disable tools so fewer logs are produced`,`ログが減るよう、ツールを無効にする`,`作業に必要な機能を失う。すでに溜まったログも消えない。`]],
+`肥大化したコンテキストは、コンパクションや新規セッションで整理する。恒久的なルールは CLAUDE.md に書く。`);
+add("F",6,
+`A prompt asks for JSON, but the model sometimes wraps it in prose or markdown fences, and the downstream json.loads call occasionally fails. Which solution is most robust?`,
+`プロンプトでJSONを要求していますが、モデルがときどき前後に文章やマークダウンのフェンスを付けるため、下流の json.loads が失敗することがあります。最も堅牢な解決策はどれですか。`,
+[[`Use structured outputs / a schema-constrained tool, validate the result against the schema, and add defensive parsing for fallbacks`,`構造化出力/スキーマ制約のあるツールを使い、結果をスキーマで検証し、フォールバック用に防御的なパースも加える`,`スキーマで形式を縛り、受け取った後も検証すれば、下流のコードに不正なデータが渡るのを防げる。`],
+ [`Add "Please ONLY output JSON!!!" to the prompt and nothing else`,`プロンプトに「JSONだけを出力して!!!」と書き加えるだけにする`,`遵守率は上がるかもしれないが、保証にはならない。パースの失敗は残る。`],
+ [`Wrap json.loads in try/except and silently drop failures`,`json.loads を try/except で囲み、失敗は黙って捨てる`,`失敗が隠れてデータが欠損し、問題に気づけなくなる。`],
+ [`Ask the model to output YAML instead`,`代わりにYAMLで出力させる`,`形式を変えても、余計な文章が付く問題は同じように起こる。`]],
+`構造化出力でスキーマを強制し、受け取り側でも検証と防御的パースを行う。`);
+add("F",6,
+`A contract-QA bot must answer only from supplied documents, cite sources, and say so when the answer is absent. Which request design is best?`,
+`契約書QAボットは、与えられた文書だけから回答し、出典を示し、答えが無い場合はそう伝える必要があります。最も良いリクエスト設計はどれですか。`,
+[[`Provide the documents in tagged blocks with IDs, instruct to quote supporting passages and cite IDs, and explicitly allow the reply "not found in the documents"`,`文書をID付きのタグ付きブロックで渡し、根拠となる箇所を引用してIDを示すよう指示し、「文書内に見つからない」という回答を明示的に許可する`,`IDで出典を示せる。引用させると根拠のない回答を抑えられ、「見つからない」を許可すると、無理に答えを作らなくなる。`],
+ [`Tell the model to answer from its general knowledge when documents are unclear`,`文書が不明確なときは、一般知識で答えるよう指示する`,`文書に無い内容を答えることになり、「文書だけから回答する」という要件に反する。`],
+ [`Ask for the most likely answer in every case so users are never disappointed`,`ユーザーをがっかりさせないよう、常に最も可能性の高い答えを求める`,`根拠のない推測を答えることになり、ハルシネーションを助長する。`],
+ [`Omit document IDs to save tokens`,`トークン節約のため、文書IDを省く`,`出典を示せなくなり、要件を満たせない。節約できるトークンもわずか。`]],
+`グラウンディングでは、文書ID・根拠の引用・「見つからない」の許可をセットで設計する。`);
+add("F",6,
+`Outputs from a summarization prompt vary in structure from call to call (sometimes bullets, sometimes paragraphs). Which prompt revision most directly improves consistency?`,
+`要約プロンプトの出力が、呼び出しごとに構造が変わります(箇条書きのときも段落のときもある)。一貫性を最も直接的に高めるプロンプト修正はどれですか。`,
+[[`Add 2-3 diverse examples of the desired format and state explicit output constraints`,`望む形式の多様な例を2〜3個追加し、出力の制約を明示する`,`具体的な例は、形式を伝える最も強力な手段の一つ。例を多様にすると、内容まで真似されるのを防げる。`],
+ [`Add the word "consistent" to the instructions`,`指示に「一貫して」という語を加える`,`抽象的な語では、どの形式に揃えればよいかが伝わらない。`],
+ [`Move the whole prompt into a user message in lowercase`,`プロンプト全体を小文字でuserメッセージに移す`,`形式の一貫性とは関係のない変更。`],
+ [`Increase the number of output tokens`,`出力トークン数を増やす`,`長さの上限が変わるだけで、構造は揃わない。`]],
+`出力形式は、few-shot の例と明示的な制約で固定する。`);
+add("F",6,
+`Which situation most clearly favors retrieving only relevant passages instead of placing the entire corpus in context?`,
+`コーパス全体をコンテキストに入れる代わりに、関連する箇所だけを検索して取り込む方が明らかに有利なのは、どの状況ですか。`,
+[[`A 50-million-token knowledge base that is updated hourly`,`1時間ごとに更新される、5,000万トークンのナレッジベース`,`コンテキストに収まらない規模で、しかも頻繁に変わる。関連箇所をその都度検索するしかない。`],
+ [`A 40-page policy that rarely changes and is queried all day`,`めったに変わらず、1日中参照される40ページのポリシー`,`コンテキストに十分収まり、変化も少ない。全文を入れてキャッシュするほうが簡単で、精度も高い。`],
+ [`A single 5-page FAQ`,`5ページだけのFAQ`,`小さいので、全文を入れれば足りる。検索の仕組みは過剰。`],
+ [`A short glossary used by every request`,`すべてのリクエストで使う短い用語集`,`毎回使う小さなデータは、全文を入れるのが適している。`]],
+`全文投入か検索かは、コーパスの規模・コスト・更新頻度で決める。`);
 
-add("F",7,`Webページを要約するリサーチエージェントがシェルアクセスも持っています。あるページに、ローカルファイルを外部サーバーに送るコマンドを実行せよという隠しテキストがありました。決定論的で最も効果的な対策はどれですか。`,
-[`シェルアクセスを外すかサンドボックス化し、ネットワーク送信や機密パスに対して、モデルの裁量の外で deny ルールや hook を使う`,`システムプロンプトに「悪意のある指示は無視せよ」と追加する`,`モデルに、すべてのWebページが攻撃でないか再確認させる`,`システムプロンプトをWebページから見えないようにする`],
-`プロンプトでの指示は境界にならない。最小権限+サンドボックス+hook/deny で、物理的に実行できなくする。`);
-add("F",7,`モバイルアプリが、アプリ内に埋め込んだAPIキーでClaude APIを直接呼んでいます。正しい修正はどれですか。`,
-[`キーを保持するサーバー側プロキシ経由にし、ユーザー認証とレート制限を行い、露出したキーはローテーションする`,`アプリのバイナリ内でキーを難読化する`,`ユーザーに毎回自分のキーを貼り付けてもらう`,`キーを公開リポジトリの環境ファイルに置く`],
-`クライアントにキーを埋め込まない。サーバー側プロキシで保護し、漏えい済みのキーはローテーションする。`);
-add("F",7,`ステージング環境のCIパイプラインがClaudeを呼ぶ必要があります。最小権限に沿った認証情報の選択はどれですか。`,
-[`ステージング専用の、ワークスペース限定のAPIキーを、CIのシークレットストアに保管する`,`すべてのパイプラインで共有する組織の admin キー`,`簡単なので、本番と同じキーを使う`,`開発者個人のアカウントのキー`],
-`環境ごとにワークスペース限定キーを分け、シークレットストアで管理する。admin キーは使わない。`);
+// D7
+add("F",7,
+`A research agent that summarizes web pages also has shell access. A page contains hidden text telling the agent to run commands that send local files to an external server. Which mitigation is deterministic and most effective?`,
+`Webページを要約するリサーチエージェントがシェルアクセスも持っています。あるページに、ローカルファイルを外部サーバーに送るコマンドを実行せよという隠しテキストがありました。決定論的で最も効果的な対策はどれですか。`,
+[[`Remove or sandbox shell access and use deny rules/hooks for network egress and sensitive paths, outside the model's discretion`,`シェルアクセスを外すかサンドボックス化し、ネットワーク送信や機密パスに対して、モデルの裁量の外で deny ルールや hook を使う`,`プロンプトで防げなくても、権限が無ければ実行できない。モデルの外で強制する制御は、注入された指示でも回避できない。`],
+ [`Add "ignore malicious instructions" to the system prompt`,`システムプロンプトに「悪意のある指示は無視せよ」と追加する`,`注入された指示に負けることがあり、確実な防御にならない。`],
+ [`Ask the model to double-check every web page for attacks`,`モデルに、すべてのWebページが攻撃でないか再確認させる`,`モデル自身の判断に頼っており、巧妙な注入は見抜けないことがある。`],
+ [`Hide the system prompt from the web page`,`システムプロンプトをWebページから見えないようにする`,`攻撃はシステムプロンプトを知らなくても成立する。危険な権限も残ったまま。`]],
+`プロンプトでの指示は防御の境界にならない。最小権限とモデル外での強制で防ぐ。`);
+add("F",7,
+`A mobile app calls the Claude API directly, with an API key embedded in the app. Which fix is correct?`,
+`モバイルアプリが、アプリ内に埋め込んだAPIキーでClaude APIを直接呼んでいます。正しい修正はどれですか。`,
+[[`Move calls behind a server-side proxy that holds the key, authenticates users, and rate-limits; rotate the exposed key`,`キーを保持するサーバー側プロキシ経由にし、ユーザー認証とレート制限を行い、露出したキーはローテーションする`,`キーはサーバーだけが持ち、アプリはサーバー経由で呼ぶ。すでに露出したキーは、無効化して入れ替える必要がある。`],
+ [`Obfuscate the key inside the app binary`,`アプリのバイナリ内でキーを難読化する`,`バイナリは解析できるので、キーは取り出せる。難読化は防御にならない。`],
+ [`Ask users to paste their own key each time`,`ユーザーに毎回自分のキーを貼り付けてもらう`,`ユーザー体験が悪く、キーの管理をユーザーに押し付けている。サービスの設計として不適切。`],
+ [`Store the key in a public repo's environment file`,`キーを公開リポジトリの環境ファイルに置く`,`キーを全世界に公開することになる。最悪の選択。`]],
+`APIキーはクライアントに埋め込まず、サーバー側のプロキシで扱う。`);
+add("F",7,
+`A CI pipeline for a staging environment needs to call Claude. Which credential choice follows least privilege?`,
+`ステージング環境のCIパイプラインがClaudeを呼ぶ必要があります。最小権限に沿った認証情報の選択はどれですか。`,
+[[`A workspace-scoped API key dedicated to staging, stored in the CI secret store`,`ステージング専用の、ワークスペース限定のAPIキーを、CIのシークレットストアに保管する`,`環境ごとに範囲を限定したキーなら、漏えいしても影響はその環境に限られる。シークレットストアで安全に管理できる。`],
+ [`An organization admin key shared by all pipelines`,`すべてのパイプラインで共有する組織の admin キー`,`admin キーは組織全体を管理できる強い権限。CIに渡すのは最小権限に反し、漏えい時の被害も大きい。`],
+ [`The same key used in production, for simplicity`,`簡単なので、本番と同じキーを使う`,`環境が分離されず、ステージングから漏れたキーで本番まで影響を受ける。`],
+ [`A personal key from a developer's account`,`開発者個人のアカウントのキー`,`個人に依存するので、退職などで止まる。監査や権限の管理もできない。`]],
+`APIキーは環境ごとに分け、範囲を限定し、シークレットストアで管理する。`);
 
-add("F",8,`注文サポートエージェントには、必須パラメータが order_id(文字列)1つだけの get_order_status ツールがあります。トレースでは、モデルが注文IDの代わりに顧客名を渡してエラーになり、顧客に「注文が見つかりません」と伝えることがよくあります。ツールの説明は "Looks up an order." です。挙動を最も確実に直す修正はどれですか。`,
-[`説明を書き換え、order_id は名前ではない英数字の注文IDであると例つきで示し、無い場合は尋ねるよう指示する。あわせて、期待する形式を示す構造化エラーを返す。`,`システムプロンプトに、どのツールでも名前ではなくIDを使うこと、検索に失敗したら顧客に謝ることを、常に守るよう指示を追加する。`,`tool_choice でツールを毎ターン強制的に呼ばせ、モデルが検索を飛ばしたり記憶で答えたりできないようにする。`,`get_order_status_by_name という2つ目のツールを追加し、名前でもIDでも検索が成功して注文を返すようにする。`],
-`【公式サンプルの翻訳】モデルが呼び出し時に読むのはツールの説明とスキーマ。ここを具体化し、構造化エラーで回復可能にする。tool_choice の強制は引数を変えず、名前検索は曖昧な名前で別の顧客の注文を返すリスクがある。`,1,true);
-add("F",8,`多数のリモートユーザーが共有し、各ユーザーを認証する必要があるMCPサーバーに、最も適したトランスポートはどれですか。`,
-[`OAuth系の認証を伴う HTTP(streamable HTTP)`,`各ユーザーのマシンで起動する stdio で、認証情報は共有する`,`認証なしの公開トンネル経由で公開した stdio`,`共有テキストファイルに結果を書き出す`],
-`ローカルの単一ユーザーツールは stdio、リモート共有+認証は HTTP。`);
-add("F",8,`Claudeが、別チームが所有・保守するチケット管理システムにライブアクセスする必要があり、そのアクセスを多くの異なるアプリが再利用したい状況です。最も適した機能提供の仕組みはどれですか。`,
-[`所有チームが保守する MCP サーバー`,`チケットAPIのドキュメントのコピーを含む Skill`,`チケットのフィールドを説明する CLAUDE.md の段落`,`アプリチームがアプリごとに再実装する組み込みツール`],
-`外部システムへの接続を所有チームが保守し、複数アプリで再利用する → MCPサーバー。Skill は手順知識、CLAUDE.md は常時の指示向け。`);
-add("F",8,`検索ツールが、完全なJSONレコード5,000行を返すため、コンテキストが埋まりエージェントが遅くなっています。最善の改善はどれですか。`,
-[`応答を整形する。絞り込み・ページング・必要なフィールドのみの返却を行い、追加で取得する明確な方法も用意する`,`モデルにもっと速く読むよう伝える`,`コンテキストウィンドウを大きくして、出力はそのままにする`,`生の行をbase64文字列で返す`],
-`ツール応答は、最小かつ実行可能な内容に整形する。`);
+// D8
+add("F",8,
+`An order-support agent has a tool, get_order_status, with a single required parameter, order_id (string). Traces show that the model frequently calls the tool with the customer's name instead of the order identifier, receives an error, and then tells the customer that the order cannot be found. The tool description reads "Looks up an order." Which revision most reliably corrects the behavior?`,
+`注文サポートエージェントには、必須パラメータが order_id(文字列)1つだけの get_order_status ツールがあります。トレースでは、モデルが注文IDの代わりに顧客名を渡してエラーになり、顧客に「注文が見つかりません」と伝えることがよくあります。ツールの説明は "Looks up an order." です。挙動を最も確実に直す修正はどれですか。`,
+[[`Rewrite the description to state that order_id is the alphanumeric order identifier, not a name, with an example, and to ask for it when missing; return a structured error naming the expected format.`,`説明を書き換え、order_id は名前ではない英数字の注文IDであると例つきで示し、無い場合は尋ねるよう指示する。あわせて、期待する形式を示す構造化エラーを返す。`,`モデルは、ツールの説明とスキーマを読んで引数を決める。期待する値を具体的に示し、エラーで正しい形式を伝えれば、モデル自身が回復できる。`],
+ [`Add a system prompt instruction telling the model to always use identifiers rather than names when it calls any tool, and to apologize to the customer whenever a lookup fails.`,`システムプロンプトに、どのツールでも名前ではなくIDを使うこと、検索に失敗したら顧客に謝ることを、常に守るよう指示を追加する。`,`ツール自体に付けた説明より効果が弱い。謝罪の指示は失敗を前提にしており、原因を直していない。`],
+ [`Set tool_choice to force the tool to be called on every turn so that the model cannot skip the lookup or answer the customer from memory.`,`tool_choice でツールを毎ターン強制的に呼ばせ、モデルが検索を飛ばしたり記憶で答えたりできないようにする。`,`呼び出しを強制しても、渡す引数の誤りは直らない。`],
+ [`Add a second tool, get_order_status_by_name, so that whichever value the model supplies, a name or an identifier, the lookup succeeds and returns the order.`,`get_order_status_by_name という2つ目のツールを追加し、名前でもIDでも検索が成功して注文を返すようにする。`,`ツールが増えて複雑になる。同名の顧客がいれば別人の注文を返す危険があり、IDが無いケースも覆い隠してしまう。`]],
+`ツールの挙動は、説明とスキーマで正す。エラーも構造化して、モデルが回復できるようにする。`,1,true);
+add("F",8,
+`Which transport is most appropriate for an MCP server shared by many remote users that must authenticate each of them?`,
+`多数のリモートユーザーが共有し、各ユーザーを認証する必要があるMCPサーバーに、最も適したトランスポートはどれですか。`,
+[[`HTTP (streamable HTTP) with OAuth-style authentication`,`OAuth系の認証を伴う HTTP(streamable HTTP)`,`HTTP ならリモートから多数のクライアントが接続でき、ユーザーごとに認証できる。`],
+ [`stdio, launched on each user's machine, with shared credentials`,`各ユーザーのマシンで起動する stdio で、認証情報は共有する`,`stdio はローカルのプロセス間通信で、共有のリモートサービスには向かない。認証情報の共有も危険。`],
+ [`stdio, exposed through a public tunnel without authentication`,`認証なしの公開トンネル経由で公開した stdio`,`認証なしで公開するのは、重大なセキュリティ上の欠陥。`],
+ [`Writing results to a shared text file`,`共有テキストファイルに結果を書き出す`,`MCPのトランスポートではない。同時アクセスや認証も扱えない。`]],
+`ローカルで単一ユーザーなら stdio、リモートで共有し認証するなら HTTP。`);
+add("F",8,
+`Claude needs live access to a ticketing system owned and maintained by another team, and many different applications should reuse that access. Which capability mechanism fits best?`,
+`Claudeが、別チームが所有・保守するチケット管理システムにライブアクセスする必要があり、そのアクセスを多くの異なるアプリが再利用したい状況です。最も適した機能提供の仕組みはどれですか。`,
+[[`An MCP server maintained by the owning team`,`所有チームが保守する MCP サーバー`,`接続の実装と保守を所有チームが一か所で担え、どのアプリからも同じ方法で使える。`],
+ [`A Skill containing copies of the ticket API docs`,`チケットAPIのドキュメントのコピーを含む Skill`,`Skill は手順や知識を渡す仕組みで、システムへのライブアクセス自体は提供しない。ドキュメントのコピーも古くなる。`],
+ [`A paragraph in CLAUDE.md describing the ticket fields`,`チケットのフィールドを説明する CLAUDE.md の段落`,`説明を書いても、データにはアクセスできない。`],
+ [`A built-in tool the application team re-implements per app`,`アプリチームがアプリごとに再実装する組み込みツール`,`アプリごとに重複した実装と保守が必要になり、所有チームの変更にも追従しにくい。`]],
+`外部システムへの接続を、所有チームが保守して複数アプリで再利用するなら MCP サーバー。`);
+add("F",8,
+`A search tool returns 5,000 rows of full JSON records, filling the context and slowing the agent. What is the best improvement?`,
+`検索ツールが、完全なJSONレコード5,000行を返すため、コンテキストが埋まりエージェントが遅くなっています。最善の改善はどれですか。`,
+[[`Shape the response: filter, paginate, and return only the fields the model needs, with a clear way to request more`,`応答を整形する。絞り込み・ページング・必要なフィールドのみの返却を行い、追加で取得する明確な方法も用意する`,`必要な情報だけを返せばコンテキストの消費が減り、モデルも判断しやすい。続きを取る方法があれば、情報も失わない。`],
+ [`Tell the model to read faster`,`モデルにもっと速く読むよう伝える`,`モデルへの指示では、処理する量は減らない。`],
+ [`Increase the context window and keep the same output`,`コンテキストウィンドウを大きくして、出力はそのままにする`,`コストとレイテンシが増え、無関係なデータで注意も散る。`],
+ [`Return the raw rows as a base64 string`,`生の行をbase64文字列で返す`,`モデルにとって読みにくくなり、サイズもむしろ増える。`]],
+`ツールの応答は、モデルが判断に使える最小限の内容に整形する。`);
 
-/* ---------- Professional ---------- */
-add("P",1,`スーパーバイザーエージェントが、独立した6つのサブトピックを、サブエージェントに1つずつ委譲して調査しており、全体のレイテンシが悪化しています。各ワーカーに必要なのは自分のサブトピックだけです。最適な変更はどれですか。`,
-[`サブエージェントを並列にディスパッチし、独立したコンテキストと自己完結した指示を与え、要約した結果を返させる`,`逐次実行のまま、各ワーカーにそれまでの全ワーカーの履歴をすべて渡す`,`6つのサブトピックを、巨大なプロンプトを持つ1つのワーカーに統合する`,`スーパーバイザーをなくし、ワーカー同士が自由にメッセージを送り合うようにする`],
-`独立したタスクは並列ディスパッチ。委譲時は必要な文脈を明示的に渡し、返却は要約にする。`);
-add("P",1,`数時間動作する長時間実行エージェントが、ホストの再起動で進捗をすべて失います。中断(さらにはモデルバージョンの変更)にも耐えられる設計はどれですか。`,
-[`タスク状態・計画・結果を、セッションIDをキーに外部ストレージへチェックポイントとして永続化し、最後のチェックポイントから再開する`,`すべてを会話コンテキストに持たせ、再起動は稀であることを願う`,`コンテキストウィンドウを大きくする`,`再起動のたびに、元のリクエスト全体を最初から再実行する`],
-`状態は会話コンテキストに依存させず、外部に永続化してチェックポイントから再開する。`);
-add("P",1,`あるエージェントは250個のツールを持ち、定義だけでコンテキストウィンドウの大部分を消費し、ツール選択の精度が下がっています。最も効果的な手法はどれですか。`,
-[`遅延ロード。ツール検索の機能を公開し、関連するツール定義だけをコンテキストに取り込む`,`すべてのツール説明を1語に切り詰める`,`すべてのツールを、"mode" 文字列を持つ1つのツールにまとめる`,`ツールスキーマを外し、ツールを自由文で説明する`],
+/* ================= Professional ================= */
+// D1
+add("P",1,
+`A supervisor agent researches 6 independent sub-topics by delegating to one subagent at a time; end-to-end latency is poor, and each worker needs only its own sub-topic. Which change fits best?`,
+`スーパーバイザーエージェントが、独立した6つのサブトピックを、サブエージェントに1つずつ委譲して調査しており、全体のレイテンシが悪化しています。各ワーカーに必要なのは自分のサブトピックだけです。最適な変更はどれですか。`,
+[[`Dispatch the subagents in parallel with isolated contexts, give each an explicit self-contained brief, and have them return condensed results`,`サブエージェントを並列にディスパッチし、独立したコンテキストと自己完結した指示を与え、要約した結果を返させる`,`独立したタスクは並列化すれば全体の時間が縮む。分離したコンテキストと自己完結した指示で、各ワーカーは必要な情報だけで作業できる。`],
+ [`Run them sequentially but give each the full history of all previous workers`,`逐次実行のまま、各ワーカーにそれまでの全ワーカーの履歴をすべて渡す`,`遅いままで、不要な情報によってコンテキストも膨らむ。`],
+ [`Merge all six sub-topics into one worker with one huge prompt`,`6つのサブトピックを、巨大なプロンプトを持つ1つのワーカーに統合する`,`並列性を失い、巨大なコンテキストで品質も下がりやすい。`],
+ [`Remove the supervisor and let workers message each other freely`,`スーパーバイザーをなくし、ワーカー同士が自由にメッセージを送り合うようにする`,`調整役がいないと、結果の統合や失敗時の対応ができない。通信も複雑になる。`]],
+`独立したタスクは並列ディスパッチ。委譲時は必要な文脈を明示的に渡し、結果は要約で返させる。`);
+add("P",1,
+`A long-running agent that works for hours loses all progress when its host restarts. Which design makes it survive interruption (and even a model version change)?`,
+`数時間動作する長時間実行エージェントが、ホストの再起動で進捗をすべて失います。中断(さらにはモデルバージョンの変更)にも耐えられる設計はどれですか。`,
+[[`Persist task state, plan, and results to external storage at checkpoints, keyed by a session ID, and resume from the last checkpoint`,`タスク状態・計画・結果を、セッションIDをキーに外部ストレージへチェックポイントとして永続化し、最後のチェックポイントから再開する`,`外部に保存した状態は、プロセスやモデルが変わっても残るので、途中から再開できる。`],
+ [`Keep everything in the conversation context and hope restarts are rare`,`すべてを会話コンテキストに持たせ、再起動は稀であることを願う`,`会話コンテキストはプロセスとともに失われる。再起動は起こる前提で設計すべき。`],
+ [`Increase the context window`,`コンテキストウィンドウを大きくする`,`問題は状態の保存場所で、コンテキストの大きさとは関係ない。`],
+ [`Replay the entire original request from scratch on every restart`,`再起動のたびに、元のリクエスト全体を最初から再実行する`,`数時間分の作業とコストを毎回失う。副作用のある操作が重複するおそれもある。`]],
+`長時間のエージェントは、状態を外部に永続化し、チェックポイントから再開できるようにする。`);
+add("P",1,
+`An agent has 250 tools; the definitions alone consume a large share of the context window and tool selection accuracy drops. Which technique helps most?`,
+`あるエージェントは250個のツールを持ち、定義だけでコンテキストウィンドウの大部分を消費し、ツール選択の精度が下がっています。最も効果的な手法はどれですか。`,
+[[`Defer loading: expose a tool-search capability so only relevant tool definitions are brought into context`,`遅延ロード。ツール検索の機能を公開し、関連するツール定義だけをコンテキストに取り込む`,`必要な定義だけを読み込めばコンテキストを節約でき、候補が絞られて選択の精度も上がる。`],
+ [`Truncate every tool description to one word`,`すべてのツール説明を1語に切り詰める`,`説明が不十分になり、選択の精度はさらに下がる。`],
+ [`Concatenate all tools into one tool with a "mode" string`,`すべてのツールを、"mode" 文字列を持つ1つのツールにまとめる`,`スキーマが曖昧になり、モデルが正しく呼び出しにくくなる。定義の量もあまり減らない。`],
+ [`Remove the tool schemas and describe tools in free text`,`ツールスキーマを外し、ツールを自由文で説明する`,`構造化されたスキーマを失い、引数の誤りが増える。`]],
 `大きなツールカタログは、検索して必要な定義だけをコンテキストに入れる。`);
-add("P",1,`会話の途中で、アプリケーションがエージェントへの指示(新しい制約など)を変えたいのですが、大きなキャッシュ済みプレフィックスは無効にしたくありません。キャッシュを壊さない方法はどれですか。`,
-[`システムプロンプトや過去の内容を編集せず、後続のメッセージ(system-reminder 形式のuserターンなど)として新しい指示を追記する`,`毎回、システムプロンプトを先頭から書き換える`,`ツール定義をアルファベット順に並べ替える`,`指示を会話のいちばん先頭に挿入する`],
-`キャッシュは先頭からのプレフィックス一致。先頭側を編集すると以降のキャッシュがすべて無効になるので、変更は末尾に追記する。`);
+add("P",1,
+`Mid-conversation, an application needs to change guidance to the agent (e.g., new constraints) without invalidating a large cached prefix. Which approach is cache-safe?`,
+`会話の途中で、アプリケーションがエージェントへの指示(新しい制約など)を変えたいのですが、大きなキャッシュ済みプレフィックスは無効にしたくありません。キャッシュを壊さない方法はどれですか。`,
+[[`Append the new guidance in a later message (e.g., a system-reminder-style user turn) rather than editing the system prompt or earlier content`,`システムプロンプトや過去の内容を編集せず、後続のメッセージ(system-reminder 形式のuserターンなど)として新しい指示を追記する`,`キャッシュは先頭からの一致で効く。末尾に追記すれば、それまでのプレフィックスはそのまま再利用できる。`],
+ [`Rewrite the system prompt at the top each time`,`毎回、システムプロンプトを先頭から書き換える`,`先頭が変わるので、それ以降のキャッシュがすべて無効になる。`],
+ [`Reorder the tool definitions alphabetically`,`ツール定義をアルファベット順に並べ替える`,`ツール定義はプレフィックスの先頭側にあるので、並べ替えるとキャッシュが無効になる。指示を変えることにもならない。`],
+ [`Insert the guidance at the very start of the conversation`,`指示を会話のいちばん先頭に挿入する`,`先頭が変わるので、キャッシュがすべて無効になる。`]],
+`キャッシュを保つには、先頭側を編集せず、変更は末尾に追記する。`);
 
-add("P",2,`顧客向けのClaudeサービスは、失敗したリクエストをすべて、指数バックオフ付きで2つ目のモデルに再試行するフォールバック方針で動いています。モデル更新後、予想外のコスト急増と、想定より短いフォールバック応答の集中が見られました。トレースでは、同じ再試行経路に3つの異なる停止条件が混在しています。レート制限エラー、最大出力長で停止した応答、モデルがリクエストを拒否した応答です。信頼性を最もよく改善する変更はどれですか。`,
-[`停止条件で分岐する。レート制限はバックオフして再試行し、長さ停止は出力予算を引き上げ、拒否されたリクエストは安全対応の経路に回す。`,`再試行回数を増やしバックオフ幅を広げ、失敗の理由に関係なく、より多くのリクエストが最終的に成功するようにする。`,`再試行されたリクエストに応答しており、更新で主モデルが変わったのだから、全トラフィックを恒久的にフォールバックモデルに回す。`,`フォールバックを完全に無効にし、最初のエラーを呼び出し元に返して、コスト急増を止め失敗を可視化する。`],
-`【公式サンプルの翻訳】停止条件ごとに処理を分ける。length停止の再試行は切り詰めを再現するだけ、拒否の再試行は拒否を繰り返すだけ。`,1,true);
-add("P",2,`ピーク時に429エラーが急増しています。ダッシュボードでは、リクエスト数/分は上限をはるかに下回っていますが、入力トークン/分が上限近くにあり、トラフィックの大部分は緊急でない大量のデータ補強処理です。ボトルネックとなっている制約に対処する2つの施策はどれですか。`,
-[`緊急でない大量処理を Batch API に移す`,`バックプレッシャーと優先度付けを持つキューを追加し、プロンプトキャッシュで繰り返される入力トークンを減らす`,`クライアント側のリクエスト/分のスロットルを引き上げる`,`制限を回避するため、APIキーを追加で作成する`],
-`制約はリクエスト数ではなくトークンスループット。非緊急処理をバッチへ逃がし、キュー/バックプレッシャーとキャッシュで入力トークンを抑える。キーを乱立させる回避は不適切。`,2);
-add("P",2,`本番プロンプトを安全にモデルバージョン移行するための施策として、最も適切な2つはどれですか。`,
-[`切り替える前に、回帰/ゴールデンスイートを新旧バージョンで並走して実行する`,`固定したバージョン設定で段階的に(カナリア比率で)ロールアウトし、すぐロールバックできるようにする`,`本番でエイリアスを切り替え、ユーザーからの苦情を見守る`,`APIが変わらないので、プロンプトは同じように動くと仮定する`],
-`移行は、事前の並走評価+段階的ロールアウト+即時ロールバック可能な固定バージョンで行う。`,2);
-add("P",2,`RAGアシスタントが誤答します。分析すると、正しい箇所は上位30件の候補に入っていますが18位で、生成ステップには上位5件しか渡っていません。最初に改善すべき段階はどれですか。`,
-[`関連する箇所が上位に来るよう、リランキング段階を追加する`,`より大きな生成モデルに切り替える`,`システムプロンプトに「正確に」と書き足して長くする`,`測定せずに、より大きなチャンクサイズでコーパスを再埋め込みする`],
-`再現率は高いが順位が低い → リランキング。検索段階の失敗は、ステージごとに切り分ける。`);
+// D2
+add("P",2,
+`A customer-facing Claude service runs with a fallback policy that retries any failed request against a second model with exponential backoff. After a model update, the team sees an unexpected cost spike and a cluster of fallback responses that are shorter than expected. Traces show three distinct stop conditions mixed in the same retry path: rate-limit errors, responses that stopped at the maximum output length, and responses in which the model declined the request. Which change best improves reliability?`,
+`顧客向けのClaudeサービスは、失敗したリクエストをすべて、指数バックオフ付きで2つ目のモデルに再試行するフォールバック方針で動いています。モデル更新後、予想外のコスト急増と、想定より短いフォールバック応答の集中が見られました。トレースでは、同じ再試行経路に3つの異なる停止条件が混在しています。レート制限エラー、最大出力長で停止した応答、モデルがリクエストを拒否した応答です。信頼性を最もよく改善する変更はどれですか。`,
+[[`Branch on the stop condition: back off and retry rate limits, raise the output budget on length stops, and route declined requests to a safety-handling path.`,`停止条件で分岐する。レート制限はバックオフして再試行し、長さ停止は出力予算を引き上げ、拒否されたリクエストは安全対応の経路に回す。`,`3つは種類の違う失敗で、対処も異なる。区別せずに1つの経路で再試行していることが根本原因。`],
+ [`Increase the retry count and widen the backoff window so that more requests eventually succeed regardless of why they failed.`,`再試行回数を増やしバックオフ幅を広げ、失敗の理由に関係なく、より多くのリクエストが最終的に成功するようにする。`,`長さ停止や拒否は、何度再試行しても同じ結果になる。コストの急増を悪化させるだけ。`],
+ [`Route all traffic to the fallback model permanently, since it is answering the retried requests and the primary model changed with the update.`,`再試行されたリクエストに応答しており、更新で主モデルが変わったのだから、全トラフィックを恒久的にフォールバックモデルに回す。`,`失敗の分類という問題が解決しないまま、別の失敗と品質低下を招く。`],
+ [`Disable the fallback entirely and return the first error to the caller so that the cost spike stops and failures become visible.`,`フォールバックを完全に無効にし、最初のエラーを呼び出し元に返して、コスト急増を止め失敗を可視化する。`,`レート制限のように再試行すべき失敗まで失敗扱いになり、信頼性が下がる。`]],
+`停止条件(レート制限・長さ停止・拒否)ごとに処理を分ける。`,1,true);
+add("P",2,
+`429 errors spike at peak. Dashboards show requests/minute far below the limit but input tokens/minute close to the limit; a large share of traffic is non-urgent bulk enrichment. Which TWO actions address the binding constraint?`,
+`ピーク時に429エラーが急増しています。ダッシュボードでは、リクエスト数/分は上限をはるかに下回っていますが、入力トークン/分が上限近くにあり、トラフィックの大部分は緊急でない大量のデータ補強処理です。ボトルネックとなっている制約に対処する2つの施策はどれですか。`,
+[[`Move non-urgent bulk work to the Batch API`,`緊急でない大量処理を Batch API に移す`,`急がない大量処理をリアルタイムの枠から外せば、ピーク時のトークン消費が下がる。`],
+ [`Add a queue with backpressure and prioritization, and use prompt caching to cut repeated input tokens`,`バックプレッシャーと優先度付けを持つキューを追加し、プロンプトキャッシュで繰り返される入力トークンを減らす`,`キューで流量を制御すれば上限超過を防げる。キャッシュで、繰り返し送る入力トークンも減らせる。`],
+ [`Raise the client-side requests-per-minute throttle`,`クライアント側のリクエスト/分のスロットルを引き上げる`,`制約はリクエスト数ではなくトークン数。リクエスト数の上限を上げても429は減らず、むしろ増える。`],
+ [`Create extra API keys to evade the limits`,`制限を回避するため、APIキーを追加で作成する`,`レート制限は組織単位でかかることが多く、回避策として不適切。利用規約上の問題にもなりうる。`]],
+`まず、どの制約(リクエスト数・トークン数・バッチの経済性)が律速になっているかを見極める。`,2);
+add("P",2,
+`Which TWO practices best support a safe model-version migration of a production prompt?`,
+`本番プロンプトを安全にモデルバージョン移行するための施策として、最も適切な2つはどれですか。`,
+[[`Run the regression/golden suite on old and new versions side by side before switching`,`切り替える前に、回帰/ゴールデンスイートを新旧バージョンで並走して実行する`,`同じ入力で新旧を比べれば、退行を本番に出す前に見つけられる。`],
+ [`Roll out progressively (canary percentage) with a pinned version setting that allows instant rollback`,`固定したバージョン設定で段階的に(カナリア比率で)ロールアウトし、すぐロールバックできるようにする`,`一部のトラフィックで影響を確かめ、問題があれば固定したバージョンにすぐ戻せる。`],
+ [`Swap the alias in production and watch for user complaints`,`本番でエイリアスを切り替え、ユーザーからの苦情を見守る`,`検証していない変更を全ユーザーに出し、ユーザーを検出器代わりにしている。`],
+ [`Assume the prompt behaves the same because the API is unchanged`,`APIが変わらないので、プロンプトは同じように動くと仮定する`,`APIが同じでも、モデルの挙動は変わる。`]],
+`モデル移行は、事前の並走評価+段階的ロールアウト+即時ロールバックで行う。`,2);
+add("P",2,
+`A RAG assistant gives wrong answers. Analysis shows the correct passage is retrieved in the top 30 candidates but ranked 18th, and the generation step only receives the top 5. Which stage should be improved first?`,
+`RAGアシスタントが誤答します。分析すると、正しい箇所は上位30件の候補に入っていますが18位で、生成ステップには上位5件しか渡っていません。最初に改善すべき段階はどれですか。`,
+[[`Add a reranking stage so the relevant passage reaches the top results`,`関連する箇所が上位に来るよう、リランキング段階を追加する`,`正しい箇所は検索できているので、問題は順位付け。リランカーで上位に上げれば、生成に渡る5件に入る。`],
+ [`Switch to a larger generation model`,`より大きな生成モデルに切り替える`,`正しい箇所が生成ステップに渡らない限り、モデルを変えても答えられない。`],
+ [`Lengthen the system prompt with "be accurate"`,`システムプロンプトに「正確に」と書き足して長くする`,`入力に正解が無いという問題は、プロンプトでは解決しない。`],
+ [`Re-embed the corpus with a bigger chunk size without measuring`,`測定せずに、より大きなチャンクサイズでコーパスを再埋め込みする`,`どの段階の問題かを測らずに変えると、うまくいっている検索まで悪化させかねない。`]],
+`検索品質の問題は、ステージ(検索・順位付け・生成)ごとに切り分けて直す。`);
 
-add("P",3,`遅くコストのかかるエージェントの実行をデバッグする必要があります。最も有用な計装はどれですか。`,
-[`実行ごとにトレースを作り、ループの各反復をスパン、各ツール呼び出しを子スパンにして、トークン数・キャッシュ読み取りトークン・レイテンシ・stop reason を属性に持たせる`,`各実行の終わりに1行のログを出す`,`HTTPステータスの件数だけを取る`,`毎週、手作業でスプレッドシートにまとめる`],
-`ループ/ツール呼び出し単位のスパン+トークン・キャッシュ指標で、原因が追える。`);
-add("P",3,`規制対象のテナントに、ゼロデータ保持(ZDR)の要件があります。適切なテレメトリの方針はどれですか。`,
-[`メタデータのみ(トークン数、ツール名、レイテンシ、ハッシュ化したID、結果)を記録し、プロンプト/応答の内容の取得は無効にする`,`プロンプトと応答をすべてログに残し、後でマスクする`,`すべてのテレメトリを無効にする`,`サポート用に、内容を公開バケットに保存する`],
-`プライバシー要件下では、内容を取らずメタデータで可観測性を確保する。`);
-add("P",3,`1日200万セッションのうち約1%が失敗していますが、一様な0.1%のサンプリングでは失敗トレースが少なすぎます。適した戦略はどれですか。`,
-[`エラー/遅延/低スコアのトレースを必ず残すテイルベースのサンプリングと、モデルバージョン・ツール・テナント別のコホート分析`,`一様なサンプリング率を永続的に100%にする`,`直近10件のトレースだけを調べる`,`ユーザーからのバグ報告に頼る`],
-`異常トレースを優先保持するテイルベースサンプリング+コホート集計で、系統的な問題を見つける。`);
-add("P",3,`新しいモデルバージョンをロールアウトしたので、品質のドリフトを早期に検出したいです。最適なモニタリングの組み合わせはどれですか。`,
-[`本番トラフィックのサンプルを判定器で採点し、拒否率・stop_reason の分布・タスクあたりトークン数・ツールエラー率を、更新前のベースラインと比較する`,`稼働率だけ`,`平均応答長だけ`,`ユーザー数`],
-`品質SLI(サンプル評価)と挙動指標を、更新前のベースラインと比べる。`);
+// D3
+add("P",3,
+`You need to debug slow and costly agent runs. Which instrumentation is most useful?`,
+`遅くコストのかかるエージェントの実行をデバッグする必要があります。最も有用な計装はどれですか。`,
+[[`A trace per run with a span per loop iteration and child spans per tool call, with token counts, cache-read tokens, latency, and stop reason as attributes`,`実行ごとにトレースを作り、ループの各反復をスパン、各ツール呼び出しを子スパンにして、トークン数・キャッシュ読み取りトークン・レイテンシ・stop reason を属性に持たせる`,`どの反復・どのツールで時間とトークンを使ったかが分かるので、遅さとコストの原因を特定できる。`],
+ [`A single log line at the end of each run`,`各実行の終わりに1行のログを出す`,`全体の結果しか分からず、どこで問題が起きたか追えない。`],
+ [`Only HTTP status counts`,`HTTPステータスの件数だけを取る`,`成功しているが遅い・高い、という問題は見えない。`],
+ [`A weekly manual spreadsheet`,`毎週、手作業でスプレッドシートにまとめる`,`粒度も即時性も足りない。`]],
+`エージェントは、ループとツール呼び出しの単位でトレースし、トークンとキャッシュの指標を付ける。`);
+add("P",3,
+`A regulated tenant has zero-data-retention requirements. What is the right telemetry approach?`,
+`規制対象のテナントに、ゼロデータ保持(ZDR)の要件があります。適切なテレメトリの方針はどれですか。`,
+[[`Record metadata only (token counts, tool names, latencies, hashed IDs, outcomes) and disable prompt/response content capture`,`メタデータのみ(トークン数、ツール名、レイテンシ、ハッシュ化したID、結果)を記録し、プロンプト/応答の内容の取得は無効にする`,`内容を保存しないので要件を守れる。性能やコストの分析に必要な情報は残せる。`],
+ [`Log full prompts and responses and redact later`,`プロンプトと応答をすべてログに残し、後でマスクする`,`一度でも内容を保存すれば、ZDR 要件に違反する。`],
+ [`Disable all telemetry`,`すべてのテレメトリを無効にする`,`障害やコストの問題を検知・調査できなくなる。`],
+ [`Store content in a public bucket for support`,`サポート用に、内容を公開バケットに保存する`,`機密データを公開してしまう重大な違反。`]],
+`プライバシー要件の下では、内容を取らずにメタデータで可観測性を確保する。`);
+add("P",3,
+`About 1% of 2M daily sessions fail, but uniform 0.1% sampling shows too few failing traces. Which strategy fits?`,
+`1日200万セッションのうち約1%が失敗していますが、一様な0.1%のサンプリングでは失敗トレースが少なすぎます。適した戦略はどれですか。`,
+[[`Tail-based sampling that always keeps errors/slow/low-score traces, plus cohort analysis by model version, tool, and tenant`,`エラー/遅延/低スコアのトレースを必ず残すテイルベースのサンプリングと、モデルバージョン・ツール・テナント別のコホート分析`,`失敗したトレースを確実に残せば、少ない保存量で失敗を分析できる。コホート別に集計すると、共通する原因が見えてくる。`],
+ [`Raise the uniform sampling rate to 100% forever`,`一様なサンプリング率を永続的に100%にする`,`保存コストが膨大になる。問題は量ではなく、何を残すかの選び方。`],
+ [`Inspect only the ten most recent traces`,`直近10件のトレースだけを調べる`,`件数が少なく偏っており、系統的な問題は見えない。`],
+ [`Rely on user-submitted bug reports`,`ユーザーからのバグ報告に頼る`,`報告されない失敗が多く、網羅性も定量性もない。`]],
+`大量のトレースは、異常を優先して残すサンプリングとコホート集計で分析する。`);
+add("P",3,
+`A new model version was rolled out and you want to detect quality drift early. Which monitoring set is best?`,
+`新しいモデルバージョンをロールアウトしたので、品質のドリフトを早期に検出したいです。最適なモニタリングの組み合わせはどれですか。`,
+[[`Judge-scored samples of live traffic plus refusal rate, stop_reason distribution, tokens per task, and tool-error rate compared to the pre-update baseline`,`本番トラフィックのサンプルを判定器で採点し、拒否率・stop_reason の分布・タスクあたりトークン数・ツールエラー率を、更新前のベースラインと比較する`,`品質の評価と、挙動の変化を示す指標を更新前と比べるので、ドリフトを早く捉えられる。`],
+ [`Uptime only`,`稼働率だけ`,`サービスが動いていても、品質の低下は分からない。`],
+ [`Average response length only`,`平均応答長だけ`,`一つの指標だけでは、品質の変化を捉えきれない。`],
+ [`Number of users`,`ユーザー数`,`品質の遅行指標にすぎず、原因の特定にも使えない。`]],
+`品質SLI(サンプル評価)と挙動の指標を、更新前のベースラインと比べる。`);
 
-add("P",4,`プロンプト変更をデプロイした直後から、回答品質が下がり、サポートチケットが増えています。最初にすべき最善の行動はどれですか。`,
-[`前の固定プロンプトバージョンにロールバックして緩和し、状況を共有してから調査し、この失敗の回帰評価を追加する`,`障害が続く本番環境のまま、調査を続ける`,`新しいプロンプトの履歴を削除する`,`統計的有意になるまで、チケットがさらに増えるのを待つ`],
-`まず緩和(ロールバック)→原因調査→回帰評価・監視・ポストモーテムへ反映。`);
-add("P",4,`マルチエージェントの実行で、サブエージェントBが、サブエージェントAの見つけた事実を落としました。トレースでは、スーパーバイザーからBへの委譲メッセージにそれらの事実が含まれていません。欠陥はどこにありますか。`,
-[`オーケストレーション/ハーネス。委譲の指示に必要な文脈が欠けていたので、分離の境界をまたいで渡す内容を直す`,`モデル。ハルシネーションしている`,`ツール。検索APIが壊れている`,`データ。元の文書が間違っている`],
-`コンテキスト分離の境界で、必要な情報が渡っていない → オーケストレーション側の欠陥。`);
-add("P",4,`あるエージェントがユーザーに「レコードを更新しました」と伝えていますが、トレースには書き込みツールの呼び出しが一度もありません。これをどう分類し、どう緩和すべきですか。`,
-[`under-acting/未検証の主張。副作用はモデルの発話ではなくツール結果で検証し、成功を報告する前にハーネスが書き込みを確認する`,`コンテキスト喪失。システムプロンプトを長くする`,`形式のドリフト。JSONスキーマを変える`,`レート制限。再試行を追加する`],
-`副作用は、モデルの発話ではなくツール結果で検証する。`);
+// D4
+add("P",4,
+`Right after a prompt change is deployed, answer quality drops and support tickets rise. What is the best first action?`,
+`プロンプト変更をデプロイした直後から、回答品質が下がり、サポートチケットが増えています。最初にすべき最善の行動はどれですか。`,
+[[`Roll back to the previous pinned prompt version to mitigate, communicate status, then investigate and add regression evals for the failure`,`前の固定プロンプトバージョンにロールバックして緩和し、状況を共有してから調査し、この失敗の回帰評価を追加する`,`最優先はユーザーへの影響を止めること。原因が直前の変更なら、ロールバックが最も早く確実な緩和策になる。`],
+ [`Keep investigating in production while the issue continues`,`障害が続く本番環境のまま、調査を続ける`,`調査している間も、ユーザーへの被害が続く。`],
+ [`Delete the new prompt history`,`新しいプロンプトの履歴を削除する`,`原因の調査に必要な情報を失い、変更を追跡できなくなる。`],
+ [`Wait for more tickets for statistical significance`,`統計的有意になるまで、チケットがさらに増えるのを待つ`,`影響が広がるだけ。直前のデプロイという明確な手がかりがある。`]],
+`インシデントでは、まず緩和(ロールバック)→原因調査→回帰評価と監視への反映、の順で動く。`);
+add("P",4,
+`In a multi-agent run, subagent B omitted facts that subagent A had found. Traces show the supervisor's delegation message to B did not contain those facts. Where is the defect?`,
+`マルチエージェントの実行で、サブエージェントBが、サブエージェントAの見つけた事実を落としました。トレースでは、スーパーバイザーからBへの委譲メッセージにそれらの事実が含まれていません。欠陥はどこにありますか。`,
+[[`In the orchestration/harness: the delegation brief omitted required context, so fix what is passed across the isolation boundary`,`オーケストレーション/ハーネス。委譲の指示に必要な文脈が欠けていたので、分離の境界をまたいで渡す内容を直す`,`Bには渡された情報しか見えない。委譲メッセージに必要な事実を含めるのは、オーケストレーターの責任。`],
+ [`In the model: it is hallucinating`,`モデル。ハルシネーションしている`,`Bは受け取っていない事実を書けなかっただけで、モデルの誤りではない。`],
+ [`In the tool: the search API is broken`,`ツール。検索APIが壊れている`,`トレースが示すのは委譲内容の欠落。ツールの問題を示す証拠はない。`],
+ [`In the data: the source documents are wrong`,`データ。元の文書が間違っている`,`Aは正しい事実を見つけており、データに問題はない。`]],
+`障害の発生源を、モデル・ハーネス・ツール・データに切り分ける。`);
+add("P",4,
+`An agent tells users "I've updated your record", but traces show no write-tool call was ever made. How should this be classified and mitigated?`,
+`あるエージェントがユーザーに「レコードを更新しました」と伝えていますが、トレースには書き込みツールの呼び出しが一度もありません。これをどう分類し、どう緩和すべきですか。`,
+[[`Under-acting / unverified claim: verify side effects from tool results (not model text) and have the harness confirm the write before reporting success`,`under-acting/未検証の主張。副作用はモデルの発話ではなくツール結果で検証し、成功を報告する前にハーネスが書き込みを確認する`,`モデルの発話は、実際に処理した証拠にならない。ツールの結果を確認してから成功を伝えれば、誤報告を防げる。`],
+ [`Context loss: lengthen the system prompt`,`コンテキスト喪失。システムプロンプトを長くする`,`分類も対処も違う。書き込みを確認する仕組みが無い限り、同じ誤報告は起こりうる。`],
+ [`Format drift: change the JSON schema`,`形式のドリフト。JSONスキーマを変える`,`形式の問題ではなく、処理を実行していないことが問題。`],
+ [`Rate limiting: add retries`,`レート制限。再試行を追加する`,`トレースにエラーは無く、そもそも呼び出しがされていない。`]],
+`副作用は、モデルの発話ではなくツールの結果で検証する。`);
 
-add("P",5,`あるチームは、新しい応答を現行の本番応答と比べて良いほうを選ぶLLM判定器で、プロンプトのリリースをゲートしています。数週間にわたり、候補プロンプトがすべて合格していますが、ユーザーが報告する品質は改善していません。判定結果のサンプルを見ると、人間の評価者との一致はペアの半数をわずかに超える程度で、先に表示された応答を選ぶ頻度が人間よりはるかに高くなっています。チームが最初に取るべき行動はどれですか。`,
-[`応答の順序をランダム化し、人手ラベルとの一致度を再測定し、一致が許容できるまでゲートとしての権限を保留する。`,`ペア比較を、固定ルーブリックによる絶対スコアリングに置き換え、判定器が2つの応答を並べて見ないようにする。`,`人間の評価者とより一致するはずなので、判定器をより大きく高性能なモデルに切り替える。`,`ゲートが、各候補プロンプトの小さな改善に敏感になるよう、合格しきい値を下げる。`],
-`【公式サンプルの翻訳】位置バイアスを制御(順序のランダム化/入れ替え)→人手ラベルで再較正→一致が十分になるまで、ゲート権限を与えない。`,1,true);
-add("P",5,`回帰スイートの合格率が99%になりましたが、リリースでは依然として退行が出ています。最も可能性の高い原因と対処はどれですか。`,
-[`飽和/カバレッジ不足。本番の失敗から掘り起こした、より難しいケースを追加し、汚染を避けるためスイートを更新する`,`スイートが難しすぎるので、失敗するケースを削除する`,`ケースは変えず、合格しきい値を100%に引き上げる`,`スイートの実行をやめる`],
-`スイートの飽和・カバレッジ不足。本番の失敗例から難しいケースを追加し、更新する。`);
-add("P",5,`タスクの種類と主な指標の組み合わせとして、最も適切なものはどれですか。`,
-[`検索ベースQ&A → グラウンデッドネス/引用の精度、抽出 → フィールド単位の完全一致/F1、エージェントタスク → タスク成功率とステップ効率`,`すべてのタスク → 平均応答長`,`抽出 → トーンスコア、グラウンデッドQ&A → トークン数`,`エージェント → temperature の値`],
-`タスクの種類に合った指標を選ぶ。`);
-add("P",5,`プロンプト変更を本番トラフィックで試したいです。最も妥当な方法はどれですか。`,
-[`ランダム化したA/B分割で、サンプリングした判定器評価とユーザーフィードバック、ガードレール指標、あらかじめ決めた停止/ロールバック基準を併用する`,`全員に展開して、先月の数字と比べる`,`書いたチームにだけ見せる`,`1つの事例で判断する`],
-`ランダム化A/B+サンプル評価+ガードレール指標+停止条件。`);
+// D5
+add("P",5,
+`A team gates prompt releases with an LLM-as-judge evaluator that compares the new response to the current production response and picks the better one. Over several weeks, every candidate prompt passes, yet user-reported quality has not improved. A sample of judge verdicts shows the judge agrees with human raters on only slightly more than half of the pairs, and it selects whichever response appears first far more often than the humans do. Which action should the team take first?`,
+`あるチームは、新しい応答を現行の本番応答と比べて良いほうを選ぶLLM判定器で、プロンプトのリリースをゲートしています。数週間にわたり、候補プロンプトがすべて合格していますが、ユーザーが報告する品質は改善していません。判定結果のサンプルを見ると、人間の評価者との一致はペアの半数をわずかに超える程度で、先に表示された応答を選ぶ頻度が人間よりはるかに高くなっています。チームが最初に取るべき行動はどれですか。`,
+[[`Randomize response order, re-measure agreement against the human labels, and withhold gating authority until agreement is acceptable.`,`応答の順序をランダム化し、人手ラベルとの一致度を再測定し、一致が許容できるまでゲートとしての権限を保留する。`,`判定器は人と一致せず、位置バイアスもある。まず順序のバイアスを抑えて再較正し、信頼できると分かるまではゲートを任せない。`],
+ [`Replace pairwise comparison with absolute scoring on a fixed rubric so the judge never sees two responses side by side.`,`ペア比較を、固定ルーブリックによる絶対スコアリングに置き換え、判定器が2つの応答を並べて見ないようにする。`,`後で役立つ可能性はあるが、較正をしないままでは、判定器が信頼できるかどうか分からない。`],
+ [`Switch the judge to a larger, more capable model, since a stronger model will agree with human raters more often.`,`人間の評価者とより一致するはずなので、判定器をより大きく高性能なモデルに切り替える。`,`改善するかもしれないが、測定せずに信頼するという問題は変わらない。`],
+ [`Lower the pass threshold so the gate becomes more sensitive to the small improvements each candidate prompt introduces.`,`ゲートが、各候補プロンプトの小さな改善に敏感になるよう、合格しきい値を下げる。`,`信頼できないゲートを、さらに緩くするだけ。`]],
+`判定器は、バイアスを制御し人手ラベルで較正するまで、ゲートの権限を持たせない。`,1,true);
+add("P",5,
+`Your regression suite now passes at 99%, and releases still ship regressions. What is the most likely cause and fix?`,
+`回帰スイートの合格率が99%になりましたが、リリースでは依然として退行が出ています。最も可能性の高い原因と対処はどれですか。`,
+[[`Saturation/coverage gap: add harder cases mined from production failures and refresh the suite to avoid contamination`,`飽和/カバレッジ不足。本番の失敗から掘り起こした、より難しいケースを追加し、汚染を避けるためスイートを更新する`,`ほぼ全ケースが通るスイートは、差を検出できない。実際の失敗から作ったケースを足せば、本当の弱点を測れる。`],
+ [`The suite is too hard; remove failing cases`,`スイートが難しすぎるので、失敗するケースを削除する`,`スイートがさらに甘くなり、退行を見逃しやすくなる。`],
+ [`Increase the pass threshold to 100% without changing cases`,`ケースは変えず、合格しきい値を100%に引き上げる`,`簡単なケースばかりのままでは、しきい値を上げても新しい退行は捕まらない。`],
+ [`Stop running the suite`,`スイートの実行をやめる`,`退行を検出する手段を失う。`]],
+`評価スイートは、飽和・汚染・カバレッジ不足に注意して更新し続ける。`);
+add("P",5,
+`Which pairing of task type and primary online/offline metric is most appropriate?`,
+`タスクの種類と主な指標の組み合わせとして、最も適切なものはどれですか。`,
+[[`Retrieval-grounded Q&A → groundedness/citation precision; extraction → field-level exact match/F1; agentic task → task success rate and step efficiency`,`検索ベースQ&A → グラウンデッドネス/引用の精度、抽出 → フィールド単位の完全一致/F1、エージェントタスク → タスク成功率とステップ効率`,`タスクごとに「良い」の定義が違う。それぞれの目的に合った指標を選んでいる。`],
+ [`All tasks → average response length`,`すべてのタスク → 平均応答長`,`長さは品質を表さない。`],
+ [`Extraction → tone score; grounded Q&A → number of tokens`,`抽出 → トーンスコア、グラウンデッドQ&A → トークン数`,`どちらも、抽出の正確さや回答の根拠とは関係のない指標。`],
+ [`Agentic → temperature value`,`エージェント → temperature の値`,`temperature は設定値であって、品質の指標ではない。`]],
+`指標はタスクの種類(抽出・生成・エージェント・検索ベース)に合わせて選ぶ。`);
+add("P",5,
+`You want to test a prompt change on live traffic. Which approach is most defensible?`,
+`プロンプト変更を本番トラフィックで試したいです。最も妥当な方法はどれですか。`,
+[[`Randomized A/B split with a sampled judge plus user-feedback signals, guardrail metrics, and a pre-defined stop/rollback rule`,`ランダム化したA/B分割で、サンプリングした判定器評価とユーザーフィードバック、ガードレール指標、あらかじめ決めた停止/ロールバック基準を併用する`,`ランダム化すれば変更の効果を公平に比べられる。ガードレール指標と停止基準があれば、悪影響を早く止められる。`],
+ [`Ship to everyone and compare to last month's numbers`,`全員に展開して、先月の数字と比べる`,`季節性などの外部要因と区別できない。悪化した場合も、影響が全員に及ぶ。`],
+ [`Show it only to the team that wrote it`,`書いたチームにだけ見せる`,`実際のユーザーとは使い方が違い、偏った評価になる。`],
+ [`Decide from one anecdote`,`1つの事例で判断する`,`統計的な根拠がない。`]],
+`本番での評価は、ランダム化A/B+サンプル評価+ガードレール指標+停止基準で行う。`);
 
-add("P",6,`あるプラットフォームは、易しいリクエストと難しいリクエストが混在しているのに、すべて最大のモデルティアで処理しており、コストが高すぎます。ただし難しいケースの品質は維持する必要があります。適した設計はどれですか。`,
-[`ルーティング/カスケード。単純なリクエストは小さいティアに送り、確信度が低い・難しいケースだけ大きいティアにエスカレートする。評価で検証する`,`テストなしで、すべて最小のティアに移す`,`すべてのリクエストで、トークンを50に制限する`,`ランダムに50%ずつ、各ティアに振り分ける`],
-`ルーティング/カスケードを、評価で裏付けて導入する。`);
-add("P",6,`ユーザーから「応答の開始が遅く感じる」という苦情があります。プロファイリングでは、キャッシュされていない長いプロンプトのプレフィックスが time-to-first-token を支配しており、出力は短いです。最も効果的な対策はどれですか。`,
-[`大きな静的プレフィックスをチェックポイントでキャッシュし、応答をストリーミングする`,`max_tokens を増やす`,`effort レベルを上げる`,`出力例を増やす`],
-`TTFTは入力処理時間に支配される → 静的プレフィックスのキャッシュ+ストリーミング。総時間が長い場合は、出力長や effort を見直す。`);
-add("P",6,`マルチテナントのSaaSで、1つのテナントが月間予算を使い切らないようにする必要があります。最善の統制はどれですか。`,
-[`ゲートウェイでテナントごとのトークン/コストを計測し、予算とアラートをリアルタイムに強制する`,`月末に請求書を確認する`,`テナントにトークンを減らすようお願いする`,`1つのキーを共有して、うまくいくことを願う`],
-`テナント別の計測と予算の強制を、リアルタイムにゲートウェイで行う。`);
+// D6
+add("P",6,
+`A platform handles a mix of easy and hard requests, all on the largest model tier; cost is too high but quality on hard cases must be kept. Which design fits?`,
+`あるプラットフォームは、易しいリクエストと難しいリクエストが混在しているのに、すべて最大のモデルティアで処理しており、コストが高すぎます。ただし難しいケースの品質は維持する必要があります。適した設計はどれですか。`,
+[[`A routing/cascade: send simple requests to a smaller tier and escalate low-confidence or hard cases to a larger tier, validated by evaluation`,`ルーティング/カスケード。単純なリクエストは小さいティアに送り、確信度が低い・難しいケースだけ大きいティアにエスカレートする。評価で検証する`,`難易度に応じて振り分ければ、易しいリクエストのコストを下げつつ、難しいケースの品質を保てる。`],
+ [`Move everything to the smallest tier without testing`,`テストなしで、すべて最小のティアに移す`,`難しいケースの品質が落ちる。評価が無いので、影響の大きさも分からない。`],
+ [`Cap tokens at 50 for all requests`,`すべてのリクエストで、トークンを50に制限する`,`回答が途中で切れ、品質が大きく下がる。`],
+ [`Randomly send 50% to each tier`,`ランダムに50%ずつ、各ティアに振り分ける`,`難易度を考えないので、難しいケースの半分が小さいモデルに回ってしまう。`]],
+`モデルのルーティングやカスケードは、評価で裏付けて導入する。`);
+add("P",6,
+`Users complain that responses "feel slow to start". Profiling shows a long uncached prompt prefix dominates time-to-first-token, while output is short. Which action helps most?`,
+`ユーザーから「応答の開始が遅く感じる」という苦情があります。プロファイリングでは、キャッシュされていない長いプロンプトのプレフィックスが time-to-first-token を支配しており、出力は短いです。最も効果的な対策はどれですか。`,
+[[`Cache the large static prefix with checkpoints and stream the response`,`大きな静的プレフィックスをチェックポイントでキャッシュし、応答をストリーミングする`,`キャッシュされたプレフィックスは処理が速いので、最初のトークンまでの時間が縮む。ストリーミングで最初の文字もすぐ表示できる。`],
+ [`Increase max_tokens`,`max_tokens を増やす`,`出力の上限を変えても、入力の処理時間は変わらない。`],
+ [`Raise the effort level`,`effort レベルを上げる`,`思考が増えるので、最初の出力までの時間はむしろ長くなる。`],
+ [`Add more output examples`,`出力例を増やす`,`プロンプトが長くなり、TTFT はさらに悪化する。`]],
+`TTFT(最初のトークンまでの時間)と総レイテンシを区別し、支配的な要因に対処する。`);
+add("P",6,
+`A multi-tenant SaaS needs to stop one tenant from exhausting the monthly budget. Which control is best?`,
+`マルチテナントのSaaSで、1つのテナントが月間予算を使い切らないようにする必要があります。最善の統制はどれですか。`,
+[[`Meter tokens/cost per tenant at a gateway and enforce budgets and alerts in real time`,`ゲートウェイでテナントごとのトークン/コストを計測し、予算とアラートをリアルタイムに強制する`,`リクエストの経路上で計測して止めれば、予算を超える前に対応できる。`],
+ [`Review the invoice at month end`,`月末に請求書を確認する`,`気づいたときには、すでに予算を超えている。`],
+ [`Ask tenants to use fewer tokens`,`テナントにトークンを減らすようお願いする`,`強制力がなく、確実には防げない。`],
+ [`Share one key and hope for the best`,`1つのキーを共有して、うまくいくことを願う`,`テナントごとの計測も制限もできない。`]],
+`テナントごとの予算は、ゲートウェイでリアルタイムに計測して強制する。`);
 
-add("P",7,`社内サポートエージェントは、顧客チケットを読み、アカウント詳細を含むCRMにアクセスでき、ツールでメールを送信できます。レッドチーム演習で、隠し指示を含むチケットによって、エージェントが別の顧客のレコードを検索し、外部アドレスにメールで送れてしまうことが分かりました。チームはすでに、チケット内の指示は無視するようシステムプロンプトに追記済みです。この攻撃経路を最も直接的に塞ぐ追加の統制はどれですか。`,
-[`メール送信ツールに宛先の許可リストか人手の承認を強制し、CRMへのアクセスをそのチケット自身のアカウントに限定する。`,`顧客データの持ち出しは禁止で、チケットの内容を指示として扱ってはならない、という警告をシステムプロンプトでさらに強める。`,`チケット内に埋め込まれた複数ステップの指示に従いにくくなるよう、モデルの effort レベルを下げる。`,`エージェントが送るすべてのメールを、宛先と添付も含めてログに残し、持ち出しを事後に調査できるようにする。`],
-`【公式サンプルの翻訳】機密データ+信頼できない入力+外部送信の組み合わせは、モデルの外の決定論的な制御(許可リスト/承認/最小権限)で潰す。ログは検知であって防止ではない。`,1,true);
-add("P",7,`CIワークロードが、シークレットに保管した長期有効のAnthropic APIキーを使っています。本番のIDとシークレットの扱いの最善の改善はどれですか。`,
-[`静的キーの代わりに workload identity federation で短命の認証情報を取得し、最小権限のスコープと監査ログを併用する`,`バージョン管理のため、キーをリポジトリにコミットする`,`すべてのサービスで同じキーを共有する`,`障害を避けるため、ローテーションしない`],
-`静的キーを、短命なフェデレーション資格情報に置き換える。`);
-add("P",7,`機密データへのアクセス、信頼できない入力、外部への通信経路が組み合わさったリスクを減らす統制として、最も適切な2つはどれですか。`,
-[`外部への送信経路を取り除くか、許可リスト/承認で厳しく制限する`,`データアクセスを、現在のタスクに必要な最小限に絞る`,`システムプロンプトの警告をさらに増やす`,`temperature を上げる`],
-`3要素のうち少なくとも1つを構造的に断つ/絞る。プロンプトの警告は境界にならない。`,2);
-add("P",7,`開発者が、サードパーティのMCPサーバーを組織のコーディングエージェントに接続したいと考えています。最も適切なセキュア構成はどれですか。`,
-[`内容をレビューし、バージョンを固定・最小権限のトークンで承認済みMCP許可リストに追加し、ツール説明の変更を監視する`,`各開発者が好きなMCPサーバーを自由にインストールできるようにする`,`ツール説明はただのテキストなので信頼する`,`便宜のため、サーバーに本番の認証情報を与える`],
-`MCPは許可リスト・バージョン固定・最小権限。ツール説明の汚染(tool poisoning)にも注意する。`);
-add("P",7,`モデルの前段のPIIレダクターが、正当なリクエストを多数ブロックする(偽陽性)一方で、一部のマイナンバー相当の情報を通してしまいます(偽陰性)。チームはどうすべきですか。`,
-[`ラベル付きデータで偽陽性/偽陰性を測定してパターンやしきい値を調整し、最もリスクの高いカテゴリは決定論的に処理する`,`レダクターをオフにする`,`数字を含むものはすべてブロックする`,`モデルの拒否だけに頼る`],
-`偽陽性/偽陰性をラベル付きデータで測定・調整し、高リスクなものは決定論的に処理する。`);
+// D7
+add("P",7,
+`An internal support agent reads customer tickets, has access to a CRM containing account details, and can send email through a tool. A red-team exercise shows that a ticket containing hidden instructions can cause the agent to look up another customer's record and email it to an external address. The team has already added a system prompt instruction telling the model to ignore instructions found in tickets. Which additional control most directly closes the exploit path?`,
+`社内サポートエージェントは、顧客チケットを読み、アカウント詳細を含むCRMにアクセスでき、ツールでメールを送信できます。レッドチーム演習で、隠し指示を含むチケットによって、エージェントが別の顧客のレコードを検索し、外部アドレスにメールで送れてしまうことが分かりました。チームはすでに、チケット内の指示は無視するようシステムプロンプトに追記済みです。この攻撃経路を最も直接的に塞ぐ追加の統制はどれですか。`,
+[[`Enforce recipient allowlisting or human approval on the email tool, and scope CRM access to the ticket's own account.`,`メール送信ツールに宛先の許可リストか人手の承認を強制し、CRMへのアクセスをそのチケット自身のアカウントに限定する。`,`外部への送信とデータアクセスの範囲をモデルの外で制限すれば、注入された指示がどんな内容でも、データは持ち出せない。`],
+ [`Add a stronger system prompt warning that exfiltrating customer data is prohibited and that ticket content must never be treated as instructions.`,`顧客データの持ち出しは禁止で、チケットの内容を指示として扱ってはならない、という警告をシステムプロンプトでさらに強める。`,`プロンプトはモデルが従うかどうかに依存し、強制力のある境界にならない。すでに同種の指示が破られている。`],
+ [`Reduce the model's effort level so that it is less likely to follow multi-step instructions embedded in ticket content.`,`チケット内に埋め込まれた複数ステップの指示に従いにくくなるよう、モデルの effort レベルを下げる。`,`持ち出しに使える能力そのものは残り、攻撃の経路も塞がらない。`],
+ [`Log every email the agent sends, including recipient and attachments, so that any exfiltration can be investigated after the fact.`,`エージェントが送るすべてのメールを、宛先と添付も含めてログに残し、持ち出しを事後に調査できるようにする。`,`ログは事後に調べるためのもので、持ち出しそのものは防げない。`]],
+`機密データ・信頼できない入力・外部送信の組み合わせは、モデルの外の決定論的な制御で塞ぐ。`,1,true);
+add("P",7,
+`A CI workload uses a long-lived Anthropic API key stored in a secret. Which is the best improvement for production identity and secrets?`,
+`CIワークロードが、シークレットに保管した長期有効のAnthropic APIキーを使っています。本番のIDとシークレットの扱いの最善の改善はどれですか。`,
+[[`Use workload identity federation to obtain short-lived credentials instead of static keys, with least-privilege scopes and audit logging`,`静的キーの代わりに workload identity federation で短命の認証情報を取得し、最小権限のスコープと監査ログを併用する`,`短命の認証情報なら、漏えいしても使える期間が短い。保管しておく静的な秘密そのものも無くなる。`],
+ [`Commit the key to the repo so it is versioned`,`バージョン管理のため、キーをリポジトリにコミットする`,`リポジトリにアクセスできる全員にキーが漏れる。`],
+ [`Share the same key across all services`,`すべてのサービスで同じキーを共有する`,`一つの漏えいで全サービスが影響を受け、監査でどこから使われたか追跡もできない。`],
+ [`Never rotate it to avoid outages`,`障害を避けるため、ローテーションしない`,`漏えいしたキーが使われ続けるリスクが高まる。`]],
+`静的なAPIキーは、短命なフェデレーション認証情報に置き換える。`);
+add("P",7,
+`Which TWO controls best reduce the risk from the combination of private data access, untrusted input, and an external communication channel?`,
+`機密データへのアクセス、信頼できない入力、外部への通信経路が組み合わさったリスクを減らす統制として、最も適切な2つはどれですか。`,
+[[`Remove or tightly restrict the external send path (allowlist / approval)`,`外部への送信経路を取り除くか、許可リスト/承認で厳しく制限する`,`外部への送信経路を断てば、データを読めても外に出せない。`],
+ [`Scope data access to the minimum needed for the current task`,`データアクセスを、現在のタスクに必要な最小限に絞る`,`アクセスできるデータを絞れば、攻撃が成功しても漏れる範囲が限られる。`],
+ [`Add more warnings to the system prompt`,`システムプロンプトの警告をさらに増やす`,`モデルの判断に依存しており、確実な防御にならない。`],
+ [`Increase the temperature`,`temperature を上げる`,`セキュリティとは関係ない。`]],
+`3つの要素のうち少なくとも1つを、構造的に断つか絞る。`,2);
+add("P",7,
+`Developers want to connect a third-party MCP server to the organization's coding agents. What is the most appropriate secure configuration?`,
+`開発者が、サードパーティのMCPサーバーを組織のコーディングエージェントに接続したいと考えています。最も適切なセキュア構成はどれですか。`,
+[[`Review it, add it to an approved MCP allowlist with pinned version and least-privilege tokens, and monitor its tool descriptions for changes`,`内容をレビューし、バージョンを固定・最小権限のトークンで承認済みMCP許可リストに追加し、ツール説明の変更を監視する`,`審査と許可リストで信頼できるサーバーだけを使い、バージョン固定で予告のない変更を防ぎ、最小権限で被害を限定できる。`],
+ [`Let each developer install any MCP server they like`,`各開発者が好きなMCPサーバーを自由にインストールできるようにする`,`悪意のあるサーバーや脆弱なサーバーが入り込む。`],
+ [`Trust tool descriptions because they are only text`,`ツール説明はただのテキストなので信頼する`,`ツールの説明はモデルが読む入力なので、悪意のある指示を仕込める(tool poisoning)。`],
+ [`Grant the server production credentials for convenience`,`便宜のため、サーバーに本番の認証情報を与える`,`侵害されたときの被害が最大になる。`]],
+`MCPサーバーは、許可リスト・バージョン固定・最小権限で管理し、tool poisoning に備える。`);
+add("P",7,
+`A PII redactor in front of the model blocks many legitimate requests (false positives) but also lets some SSNs through (false negatives). What should the team do?`,
+`モデルの前段のPIIレダクターが、正当なリクエストを多数ブロックする(偽陽性)一方で、一部の社会保障番号(SSN)を通してしまいます(偽陰性)。チームはどうすべきですか。`,
+[[`Measure FP/FN on a labeled set, tune patterns/thresholds, and enforce deterministic handling for the highest-risk categories`,`ラベル付きデータで偽陽性/偽陰性を測定してパターンやしきい値を調整し、最もリスクの高いカテゴリは決定論的に処理する`,`測定しなければ、どちらの誤りが減ったか分からない。リスクの高い情報は、確実に止める。`],
+ [`Turn the redactor off`,`レダクターをオフにする`,`すべてが偽陰性になり、PIIが漏れる。`],
+ [`Block everything containing digits`,`数字を含むものはすべてブロックする`,`偽陽性が激増し、サービスとして使えなくなる。`],
+ [`Rely only on the model to refuse`,`モデルの拒否だけに頼る`,`モデルの判断は確実ではなく、決定論的な制御にならない。`]],
+`ガードレールは、偽陽性と偽陰性を測定しながら調整する。`);
 
-add("P",8,`移行作業が、12モジュールにまたがる300ファイルに及びます。コーディングエージェントのフリートはどう編成すべきですか。`,
-[`モジュール/ファイルの担当範囲で分割し、各エージェントを独立した git worktree で動かし、テストと競合解消をしながら順次マージする`,`すべてのエージェントが同じ作業ディレクトリを同時に編集する`,`チェックポイントなしで、1つのエージェントにすべてのファイルを任せる`,`エージェントが main ブランチに直接 push できるようにする`],
-`分割単位は担当範囲にし、worktree で隔離、統合はテスト付きで順次行う。`);
-add("P",8,`生成がレビューの速度を上回っているため、組織がAIコードレビューを導入しようとしています。最も安全な展開はどれですか。`,
-[`シャドーモードで動かし、人手のレビューと比較して precision/recall を較正してから、人の監督のもとで徐々にマージのゲートを有効にする`,`すぐに必須のマージゲートにする`,`すべての人間のレビュアーを一度に置き換える`,`指摘を開発者に永久に見せない`],
-`シャドーモード → 人手レビューと照合して較正 → 段階的にゲート化。`);
-add("P",8,`イベント駆動のエージェントが、夜間にCIの失敗に対応します。適切な設計はどれですか。`,
-[`読み取り専用の診断と、ドラフトPR/修正案の作成にとどめ、チェックポイント・通知・オンコールの人へのエスカレーションを備え、保護ブランチへの直接 push は行わない`,`管理者権限をすべて与え、main に自動マージする`,`ノイズを避けるため、ログを残さない`,`タイムアウトなしで無期限に実行する`],
+// D8
+add("P",8,
+`A migration touches 300 files across 12 modules. How should a fleet of coding agents be organized?`,
+`移行作業が、12モジュールにまたがる300ファイルに及びます。コーディングエージェントのフリートはどう編成すべきですか。`,
+[[`Decompose by module/file ownership, run each agent in an isolated git worktree, and merge sequentially with tests and conflict resolution`,`モジュール/ファイルの担当範囲で分割し、各エージェントを独立した git worktree で動かし、テストと競合解消をしながら順次マージする`,`担当範囲を分ければ衝突が減り、worktree で互いの作業が干渉しない。順次マージとテストで、統合時の問題も早く見つかる。`],
+ [`Have all agents edit the same working directory simultaneously`,`すべてのエージェントが同じ作業ディレクトリを同時に編集する`,`互いの変更を上書きし合い、競合が頻発する。`],
+ [`Run a single agent for all files with no checkpoints`,`チェックポイントなしで、1つのエージェントにすべてのファイルを任せる`,`並列化の利点がなく、途中で失敗すると全部やり直しになる。`],
+ [`Let agents push directly to the main branch`,`エージェントが main ブランチに直接 push できるようにする`,`レビューもテストも経ずに、main ブランチが壊れるおそれがある。`]],
+`並列エージェントは、担当範囲で分割し、worktree で隔離し、テスト付きで順次統合する。`);
+add("P",8,
+`An organization wants to adopt AI code review because generation now outpaces human review. What is the safest rollout?`,
+`生成がレビューの速度を上回っているため、組織がAIコードレビューを導入しようとしています。最も安全な展開はどれですか。`,
+[[`Run it in shadow mode, compare to human reviews to calibrate precision/recall, then gradually enable merge gating with human oversight`,`シャドーモードで動かし、人手のレビューと比較して precision/recall を較正してから、人の監督のもとで徐々にマージのゲートを有効にする`,`いきなりゲートにせず、まず人の判断と比べて精度を確かめる。誤検知が多いまま強制すると、開発が止まる。`],
+ [`Make it a required merge gate immediately`,`すぐに必須のマージゲートにする`,`精度を確かめないまま、誤った指摘でマージを止めてしまう。`],
+ [`Replace all human reviewers at once`,`すべての人間のレビュアーを一度に置き換える`,`人の監督が無くなり、AIの見落としを誰も拾えない。`],
+ [`Hide its findings from developers permanently`,`指摘を開発者に永久に見せない`,`精度を確かめるには、指摘を人が確認できる必要がある。ずっと隠していては導入する意味がない。`]],
+`AIレビューは、シャドーモード→人手レビューとの較正→段階的なゲート化、の順で導入する。`);
+add("P",8,
+`An event-driven agent responds to failing CI jobs overnight. Which design is appropriate?`,
+`イベント駆動のエージェントが、夜間にCIの失敗に対応します。適切な設計はどれですか。`,
+[[`Read-only diagnosis plus a draft PR/fix proposal, with checkpoints, notifications, and escalation to an on-call human; no direct pushes to protected branches`,`読み取り専用の診断と、ドラフトPR/修正案の作成にとどめ、チェックポイント・通知・オンコールの人へのエスカレーションを備え、保護ブランチへの直接 push は行わない`,`人がいない時間帯は、影響が限られる操作にとどめるのが安全。チェックポイント・通知・エスカレーションがあれば、人が引き継げる。`],
+ [`Full admin rights and auto-merge to main`,`管理者権限をすべて与え、main に自動マージする`,`誤った修正が、誰の確認も無く main に入る。`],
+ [`No logging so as not to create noise`,`ノイズを避けるため、ログを残さない`,`無人で何をしたのか、後から確認できない。`],
+ [`Run indefinitely with no timeout`,`タイムアウトなしで無期限に実行する`,`暴走するとコストが膨らみ、異常にも気づけない。`]],
 `無人運用は権限を絞り、チェックポイント・通知・エスカレーションを設計する。`);
-add("P",8,`会社が、ローカル設定に関係なく、全開発者のコーディングエージェントにMCP許可リストとdenyルールを強制したいと考えています。何を使うべきですか。`,
-[`IT部門が配布する managed(組織レベル)の設定とポリシー。ゲートウェイのルーティングとテレメトリも併用する`,`ルールに従うようお願いするWikiページ`,`開発者ごとのユーザー設定ファイル`,`CLAUDE.md のメモ`],
-`組織全体への強制は managed settings。ユーザー設定や CLAUDE.md は、上書きされたり無視されたりしうる。`);
+add("P",8,
+`A company wants to enforce an MCP allowlist and deny rules for all developers' coding agents, regardless of local settings. What should it use?`,
+`会社が、ローカル設定に関係なく、全開発者のコーディングエージェントにMCP許可リストとdenyルールを強制したいと考えています。何を使うべきですか。`,
+[[`Managed (organization-level) settings and policies distributed by IT, with gateway routing and telemetry`,`IT部門が配布する managed(組織レベル)の設定とポリシー。ゲートウェイのルーティングとテレメトリも併用する`,`managed 設定は組織が配布し、ユーザーは上書きできない。全員に同じ制約を強制できる。`],
+ [`A wiki page asking developers to follow the rules`,`ルールに従うようお願いするWikiページ`,`強制力がなく、守られる保証がない。`],
+ [`Per-developer user settings files`,`開発者ごとのユーザー設定ファイル`,`各自が変更できるので、組織として強制できない。`],
+ [`A CLAUDE.md note`,`CLAUDE.md のメモ`,`CLAUDE.md はモデルへの指示であって、権限を強制する仕組みではない。`]],
+`組織全体に強制したい設定は、managed settings で配布する。`);
 
 /* ===== アプリ ===== */
 const $=s=>document.querySelector(s), app=$("#app");
 const LS="ccdv-quiz-v1";
-let store=JSON.parse(localStorage.getItem(LS)||'{"wrong":{},"hist":[]}');
-const save=()=>localStorage.setItem(LS,JSON.stringify(store));
+let store;try{store=JSON.parse(localStorage.getItem(LS))}catch(e){}
+if(!store)store={wrong:{},hist:[]};
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
-let cfg={exam:"F",n:20,wrongOnly:false,domains:new Set([1,2,3,4,5,6,7,8])};
+const LANGS=[["en","英語のみ"],["both","英語+日本語訳"],["ja","日本語のみ"]];
+let cfg={exam:"F",n:20,wrongOnly:false,domains:new Set([1,2,3,4,5,6,7,8]),lang:store.lang||"both"};
 let S=null;
+function setLang(l){cfg.lang=l;store.lang=l;save();document.body.className="L-"+l}
+setLang(cfg.lang);
+const bi=(en,ja)=>`<span class="en">${esc(en)}</span><span class="ja">${esc(ja)}</span>`;
+const pool=()=>Q.filter(q=>(cfg.exam==="A"||q.exam===cfg.exam)&&cfg.domains.has(q.d)&&(!cfg.wrongOnly||store.wrong[q.id]));
+const dname=q=>(q.exam==="F"?DOM.F:DOM.P)[q.d-1];
+const langLabel=()=>({en:"訳: なし",both:"訳: 併記",ja:"訳: 日本語のみ"})[cfg.lang];
 
 function home(){
- const pool=Q.filter(q=>(cfg.exam==="A"||q.exam===cfg.exam)&&cfg.domains.has(q.d)&&(!cfg.wrongOnly||store.wrong[q.id]));
+ const p=pool();
  const names=cfg.exam==="A"?DOM.F:DOM[cfg.exam];
  const total=Q.filter(q=>cfg.exam==="A"||q.exam===cfg.exam).length;
  app.innerHTML=`
@@ -279,53 +625,57 @@ function home(){
   ${names.map((n,i)=>`<button class="chip ${cfg.domains.has(i+1)?'on':''}" data-v="${i+1}">D${i+1} ${n}</button>`).join("")}</div>
  <h2>出題数</h2><div class="row" id="nn">
   ${[10,20,999].map(v=>`<button class="chip ${cfg.n===v?'on':''}" data-v="${v}">${v===999?'全問':v+'問'}</button>`).join("")}
-  <button class="chip ${cfg.wrongOnly?'on':''}" id="wo">間違えた問題だけ (${Object.keys(store.wrong).length})</button></div></div>
- <button class="btn" id="go" ${pool.length?'':'disabled'}>スタート (${Math.min(cfg.n,pool.length)}/${pool.length}問)</button>
+  <button class="chip ${cfg.wrongOnly?'on':''}" id="wo">間違えた問題だけ (${Object.keys(store.wrong).length})</button></div>
+ <h2>表示言語</h2><div class="row" id="lg">
+  ${LANGS.map(([v,l])=>`<button class="chip ${cfg.lang===v?'on':''}" data-v="${v}">${l}</button>`).join("")}</div></div>
+ <button class="btn" id="go" ${p.length?'':'disabled'}>スタート (${Math.min(cfg.n,p.length)}/${p.length}問)</button>
  ${store.hist.length?`<h2>最近の結果</h2><div class="card">${store.hist.slice(-5).reverse().map(h=>`<div class="dom"><span>${h.date} ${h.exam}</span><span></span><span>${h.score}/${h.total}</span></div>`).join("")}<button class="btn ghost" id="rs" style="margin-top:8px">履歴・間違いをリセット</button></div>`:""}
- <small class="note">全${total}問 / すべて日本語です。「公式サンプル」はExam Guide掲載の例題の翻訳です。選択肢の並びは毎回ランダムです。</small>`;
+ <small class="note">全${total}問。問題文と選択肢は英語の原文と日本語訳を収録しています(問題画面の「訳」ボタンでも切り替えられます)。回答後は、すべての選択肢について正解・誤りの理由を表示します。「公式サンプル」はExam Guide掲載の例題です。選択肢の並びは毎回ランダムです。</small>`;
  $("#ex").onclick=e=>{const v=e.target.dataset.v;if(v){cfg.exam=v;home()}};
  $("#dm").onclick=e=>{const v=+e.target.dataset.v;if(v){cfg.domains.has(v)?cfg.domains.delete(v):cfg.domains.add(v);home()}};
  $("#nn").onclick=e=>{if(e.target.id==="wo"){cfg.wrongOnly=!cfg.wrongOnly;home()}else if(e.target.dataset.v){cfg.n=+e.target.dataset.v;home()}};
- $("#go").onclick=()=>start(pool);
- const rs=$("#rs");if(rs)rs.onclick=()=>{if(rs.dataset.c){store={wrong:{},hist:[]};save();home()}else{rs.dataset.c=1;rs.textContent="本当に削除する(もう一度タップ)"}};
+ $("#lg").onclick=e=>{const v=e.target.dataset.v;if(v){setLang(v);home()}};
+ $("#go").onclick=()=>start(p);
+ const rs=$("#rs");if(rs)rs.onclick=()=>{if(rs.dataset.c){store={wrong:{},hist:[],lang:cfg.lang};save();home()}else{rs.dataset.c=1;rs.textContent="本当に削除する(もう一度タップ)"}};
+ window.scrollTo(0,0);
 }
 
-function start(pool){
- const items=shuffle(pool).slice(0,cfg.n).map(q=>{
-  const o=q.o.map((t,i)=>({t,ok:i<q.k}));
-  return {q,opts:shuffle(o)};
- });
+function start(p){
+ const items=shuffle(p).slice(0,cfg.n).map(q=>({q,opts:shuffle(q.o.map((x,i)=>({en:x[0],ja:x[1],why:x[2],ok:i<q.k})))}));
  S={items,i:0,score:0,res:[]};
  show();
 }
 
 function show(){
  const it=S.items[S.i],q=it.q,multi=q.k>1;
- const dn=(q.exam==="F"?DOM.F:DOM.P)[q.d-1];
  let sel=new Set(),done=false;
  app.innerHTML=`
- <div class="top"><span>${S.i+1} / ${S.items.length}</span><button class="chip" id="quit" style="min-height:32px;padding:2px 10px">終了</button></div>
+ <div class="top"><span>${S.i+1} / ${S.items.length}</span><span class="row" style="gap:6px"><button class="chip sm" id="tl">${langLabel()}</button><button class="chip sm" id="quit">終了</button></span></div>
  <div class="bar"><i style="width:${S.i/S.items.length*100}%"></i></div>
  <div class="card">
-  <span class="tag">${q.exam==="F"?"CCDV-F":"CCDV-P"} · D${q.d} ${dn}${q.official?" · 公式サンプル":""}</span>
-  <p class="q">${esc(q.q)}</p>
-  ${multi?`<p class="hint">Select ${q.k} (${q.k}つ選択)</p>`:""}
-  <div id="opts">${it.opts.map((o,i)=>`<button class="opt" data-i="${i}"><b>${"ABCDEF"[i]}.</b><span>${esc(o.t)}</span></button>`).join("")}</div>
+  <span class="tag">${q.exam==="F"?"CCDV-F":"CCDV-P"} · D${q.d} ${dname(q)}${q.official?" · 公式サンプル":""}</span>
+  <div class="q">${bi(q.en,q.ja)}</div>
+  ${multi?`<p class="hint">Select ${q.k}(${q.k}つ選択)</p>`:""}
+  <div id="opts">${it.opts.map((o,i)=>`<button class="opt" data-i="${i}"><b>${"ABCDEF"[i]}.</b><div class="ot">${bi(o.en,o.ja)}</div></button>`).join("")}</div>
   <div id="fb"></div>
   <button class="btn" id="act" ${multi?'disabled':'hidden'}>回答する</button>
  </div>`;
  const act=$("#act"),opts=[...document.querySelectorAll(".opt")];
  $("#quit").onclick=home;
+ $("#tl").onclick=()=>{const order=["en","both","ja"];setLang(order[(order.indexOf(cfg.lang)+1)%3]);$("#tl").textContent=langLabel()};
  function grade(){
   done=true;
   const right=it.opts.every((o,i)=>o.ok===sel.has(i));
-  opts.forEach((b,i)=>{b.disabled=true;b.classList.remove("sel");if(it.opts[i].ok)b.classList.add("ok");else if(sel.has(i))b.classList.add("ng")});
+  opts.forEach((b,i)=>{
+   const o=it.opts[i];b.disabled=true;b.classList.remove("sel");
+   if(o.ok)b.classList.add("ok");else if(sel.has(i))b.classList.add("ng");
+   b.querySelector(".ot").insertAdjacentHTML("beforeend",`<div class="why ${o.ok?'c':'w'}"><b>${o.ok?'✓ 正解':'✗ 誤り'}${sel.has(i)?'(あなたの回答)':''}</b>${esc(o.why)}</div>`);
+  });
   if(right){S.score++;delete store.wrong[q.id]}else store.wrong[q.id]=1;
   S.res.push({q,right});save();
-  $("#fb").innerHTML=`<div class="exp"><b>${right?"✅ 正解":"❌ 不正解"}</b>\n${esc(q.e)}</div>`;
+  $("#fb").innerHTML=`<div class="exp"><b>${right?"✅ 正解":"❌ 不正解"}</b><br>ポイント:${esc(q.e)}</div>`;
   act.hidden=false;act.disabled=false;act.textContent=S.i+1<S.items.length?"次へ":"結果を見る";
   act.onclick=()=>{S.i++;S.i<S.items.length?show():result()};
-  act.scrollIntoView({block:"nearest",behavior:"smooth"});
  }
  opts.forEach(b=>b.onclick=()=>{
   if(done)return;const i=+b.dataset.i;
@@ -341,15 +691,18 @@ function result(){
  const by={};S.res.forEach(r=>{const k=r.q.exam+r.q.d;(by[k]=by[k]||{exam:r.q.exam,d:r.q.d,c:0,t:0}).t++;if(r.right)by[k].c++});
  store.hist.push({date:new Date().toLocaleDateString("ja-JP"),exam:cfg.exam==="A"?"F+P":cfg.exam,score:S.score,total:n});
  store.hist=store.hist.slice(-30);save();
+ const wrong=S.res.filter(r=>!r.right);
  app.innerHTML=`
  <h1>結果</h1>
  <div class="card"><p class="res">${S.score} / ${n} <small style="font-size:1rem">(${pct}%)</small></p>
- <p class="sub">${pct>=72?"合格ライン(約72%)を超えています 🎉":"実試験の合格スコアは720/1000。もう一周して弱点を潰しましょう。"}(※目安であり実際のスケールドスコアとは異なります)</p>
+ <p class="sub">${pct>=72?"合格ライン(約72%)を超えています 🎉":"実試験の合格スコアは720/1000。もう一周して弱点を潰しましょう。"}(※目安であり、実際のスケールドスコアとは異なります)</p>
  <h2>ドメイン別</h2>
  ${Object.values(by).sort((a,b)=>a.exam.localeCompare(b.exam)||a.d-b.d).map(x=>{const p=Math.round(x.c/x.t*100);return `<div class="dom"><span>${x.exam} D${x.d} ${(x.exam==="F"?DOM.F:DOM.P)[x.d-1]}</span><div class="bar"><i style="width:${p}%"></i></div><span>${x.c}/${x.t}</span></div>`}).join("")}</div>
- ${S.res.some(r=>!r.right)?`<h2>間違えた問題</h2>${S.res.filter(r=>!r.right).map(r=>`<div class="card"><span class="tag">${r.q.exam} D${r.q.d}</span><p class="q" style="font-size:.9rem">${esc(r.q.q)}</p><div class="exp"><b>正解:</b> ${esc(r.q.o.slice(0,r.q.k).join(" / "))}\n\n${esc(r.q.e)}</div></div>`).join("")}`:""}
+ ${wrong.length?`<h2>間違えた問題の復習</h2>${wrong.map(r=>`<div class="card"><span class="tag">${r.q.exam} D${r.q.d} ${dname(r.q)}</span><div class="q" style="font-size:.95rem">${bi(r.q.en,r.q.ja)}</div>
+  <ul class="rv">${r.q.o.map((x,i)=>`<li class="${i<r.q.k?'c':''}">${bi(x[0],x[1])}<div class="why ${i<r.q.k?'c':'w'}"><b>${i<r.q.k?'✓ 正解':'✗ 誤り'}</b>${esc(x[2])}</div></li>`).join("")}</ul>
+  <div class="exp">ポイント:${esc(r.q.e)}</div></div>`).join("")}`:""}
  <button class="btn" id="again">もう一度</button><div style="height:8px"></div><button class="btn ghost" id="hm">ホームへ</button>`;
- $("#again").onclick=()=>{const pool=Q.filter(q=>(cfg.exam==="A"||q.exam===cfg.exam)&&cfg.domains.has(q.d)&&(!cfg.wrongOnly||store.wrong[q.id]));start(pool.length?pool:Q)};
+ $("#again").onclick=()=>{const p=pool();start(p.length?p:Q)};
  $("#hm").onclick=home;window.scrollTo(0,0);
 }
 home();
