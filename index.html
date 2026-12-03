@@ -619,7 +619,7 @@ function home(){
  app.innerHTML=`
  <h1>Claude認定 練習問題</h1>
  <p class="sub">CCDV-F (Foundations) / CCDV-P (Professional) の公式ブループリントに沿って作成した練習用の問題です(非公式・実試験とは無関係)。</p>
- <div class="row" style="margin-bottom:14px"><a class="chip" style="text-decoration:none;display:inline-flex;align-items:center" href="guide-foundations.html">📘 Foundations 試験ガイド(日本語訳)</a><a class="chip" style="text-decoration:none;display:inline-flex;align-items:center" href="guide-professional.html">📕 Professional 試験ガイド(日本語訳)</a></div>
+ <div class="row" style="margin-bottom:14px"><a class="chip" style="text-decoration:none;display:inline-flex;align-items:center" href="glossary.html">📖 用語集</a><a class="chip" style="text-decoration:none;display:inline-flex;align-items:center" href="guide-foundations.html">📘 Foundations 試験ガイド(日本語訳)</a><a class="chip" style="text-decoration:none;display:inline-flex;align-items:center" href="guide-professional.html">📕 Professional 試験ガイド(日本語訳)</a></div>
  <div class="card"><h2 style="margin-top:0">試験</h2><div class="row" id="ex">
   ${[["F","Foundations"],["P","Professional"],["A","両方"]].map(([v,l])=>`<button class="chip ${cfg.exam===v?'on':''}" data-v="${v}">${l}</button>`).join("")}</div>
  <h2>ドメイン</h2><div class="row" id="dm">
