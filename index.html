@@ -33,7 +33,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .opt.sel{border-color:var(--acc);background:var(--sel)}
 .opt.ok{border-color:var(--ok);background:var(--okbg)}
 .opt.ng{border-color:var(--ng);background:var(--ngbg)}
-.opt[disabled]{cursor:default}
+.opt.dis{cursor:default}
 .en,.ja{display:block}
 body.L-en .ja{display:none}
 body.L-ja .en{display:none}
@@ -49,10 +49,21 @@ body.L-both .ja{color:var(--mut);font-size:.9em;margin-top:4px;padding-top:4px;b
 .dom{display:flex;align-items:center;gap:8px;font-size:.85rem;margin:6px 0}.dom span:first-child{flex:0 0 46%}
 .dom .bar{flex:1;margin:0}.dom span:last-child{flex:0 0 3.2em;text-align:right}
 small.note{color:var(--mut);display:block;margin-top:14px;font-size:.78rem}
+.gl{border-bottom:1.5px dotted var(--acc);cursor:help}
+.gl.on{background:var(--sel);border-radius:3px}
+#ov{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.35);z-index:10}
+#pop{position:fixed;left:0;right:0;bottom:0;z-index:11;max-width:720px;margin:0 auto;background:var(--card);color:var(--ink);border-radius:16px 16px 0 0;padding:16px 18px calc(16px + env(safe-area-inset-bottom));max-height:70vh;overflow:auto;box-shadow:0 -4px 24px rgba(0,0,0,.25);line-height:1.65}
+#pop .pt{font-weight:800;font-size:1.1rem}#pop .pr{color:var(--mut);font-size:.85rem;margin-left:8px}
+#pop .tgs{margin:6px 0}#pop .tgs span{display:inline-block;font-size:.72rem;border-radius:6px;padding:1px 7px;margin-right:4px;border:1px solid var(--line);color:var(--mut)}
+#pop .tgs .L{border-color:var(--ng);color:var(--ng)}#pop .tgs .C{border-color:var(--acc);color:var(--acc)}#pop .tgs .O{border-color:var(--ok);color:var(--ok)}
+#pop p{margin:8px 0;font-size:.95rem}#pop .pp{border-left:4px solid var(--acc);background:var(--sel);border-radius:8px;padding:8px 10px;font-size:.9rem}
+#pop .row{margin-top:12px}#pop a.chip{text-decoration:none;display:inline-flex;align-items:center}
 </style>
 </head>
 <body class="L-both">
 <div class="wrap" id="app"></div>
+<div id="ov" hidden></div><div id="pop" hidden role="dialog" aria-modal="true"></div>
+<script src="glossary-data.js"></script>
 <script>
 /* ===== データ =====
  add(試験, ドメイン, 英語原文, 日本語訳, 選択肢[[英語, 日本語訳, その選択肢の解説], ...], ポイント, 正解数k, 公式サンプルか)
@@ -607,12 +618,56 @@ let cfg={exam:"F",n:20,wrongOnly:false,domains:new Set([1,2,3,4,5,6,7,8]),lang:s
 let S=null;
 function setLang(l){cfg.lang=l;store.lang=l;save();document.body.className="L-"+l}
 setLang(cfg.lang);
-const bi=(en,ja)=>`<span class="en">${esc(en)}</span><span class="ja">${esc(ja)}</span>`;
+/* ===== 用語のタップ説明 ===== */
+const GD=typeof GLOSSARY!=="undefined"?GLOSSARY:null;
+const GM={};let GRE=null;
+if(GD){
+ const al=[];GD.G.forEach((g,i)=>g[7].forEach(a=>{GM[a.toLowerCase()]=i;al.push(a)}));
+ al.sort((a,b)=>b.length-a.length);
+ GRE=new RegExp(al.map(a=>a.replace(/[.*+?^${}()|[\]\\\/]/g,"\\$&")).join("|"),"gi");
+}
+const WC=/[A-Za-z0-9_]/;
+// テキストをエスケープし、用語集にある語(1ブロックにつき各用語の最初の1回)をタップ可能にする
+function hl(s){
+ if(!GRE||store.nogl)return esc(s);
+ let out="",last=0,m;const seen=new Set();GRE.lastIndex=0;
+ while((m=GRE.exec(s))){
+  const a=m[0],i=m.index,j=i+a.length;
+  if((WC.test(a[0])&&i>0&&WC.test(s[i-1]))||(WC.test(a[a.length-1])&&j<s.length&&WC.test(s[j]))){GRE.lastIndex=i+1;continue}
+  const gi=GM[a.toLowerCase()];
+  if(seen.has(gi))continue;
+  seen.add(gi);
+  out+=esc(s.slice(last,i))+`<span class="gl" data-g="${gi}">${esc(a)}</span>`;last=j;
+ }
+ return out+esc(s.slice(last));
+}
+const GLS="ccdv-glossary-v1";
+let popEl=null;
+function closePop(){$("#pop").hidden=true;$("#ov").hidden=true;if(popEl){popEl.classList.remove("on");popEl=null}}
+function openPop(el){
+ const gi=+el.dataset.g,g=GD.G[gi];
+ let learned={};try{learned=JSON.parse(localStorage.getItem(GLS))||{}}catch(e){}
+ closePop();popEl=el;el.classList.add("on");
+ const pop=$("#pop");
+ pop.innerHTML=`<div><span class="pt">${esc(g[1])}</span>${g[2]?`<span class="pr">${esc(g[2])}</span>`:""}</div>
+ <div class="tgs"><span class="${g[3]}">${GD.ST[g[3]]}</span><span>${GD.EX[g[4]]}</span><span>${GD.CAT[g[0]]}</span></div>
+ <p>${esc(g[5])}</p>${g[6]?`<div class="pp">試験のポイント:${esc(g[6])}</div>`:""}
+ <div class="row"><button class="chip ${learned[g[1]]?'on':''}" id="pmk">${learned[g[1]]?'✓ 覚えた':'覚えた'}</button><a class="chip" href="glossary.html?q=${encodeURIComponent(g[1])}" target="_blank" rel="noopener">用語集で開く ↗</a><button class="chip" id="pcl">閉じる</button></div>`;
+ pop.hidden=false;$("#ov").hidden=false;pop.scrollTop=0;
+ $("#pcl").onclick=closePop;
+ $("#pmk").onclick=()=>{learned[g[1]]?delete learned[g[1]]:learned[g[1]]=1;try{localStorage.setItem(GLS,JSON.stringify(learned))}catch(e){}openPop(el)};
+}
+// キャプチャ段階で拾い、選択肢ボタンのクリック(回答)より先に処理して止める
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest(".gl[data-g]");if(t&&GD){e.stopPropagation();e.preventDefault();openPop(t)}},true);
+$("#ov").onclick=closePop;
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closePop()});
+
+const bi=(en,ja)=>`<span class="en">${hl(en)}</span><span class="ja">${hl(ja)}</span>`;
 const pool=()=>Q.filter(q=>(cfg.exam==="A"||q.exam===cfg.exam)&&cfg.domains.has(q.d)&&(!cfg.wrongOnly||store.wrong[q.id]));
 const dname=q=>(q.exam==="F"?DOM.F:DOM.P)[q.d-1];
 const langLabel=()=>({en:"訳: なし",both:"訳: 併記",ja:"訳: 日本語のみ"})[cfg.lang];
 
-function home(){
+function home(){closePop();
  const p=pool();
  const names=cfg.exam==="A"?DOM.F:DOM[cfg.exam];
  const total=Q.filter(q=>cfg.exam==="A"||q.exam===cfg.exam).length;
@@ -628,7 +683,8 @@ function home(){
   ${[10,20,999].map(v=>`<button class="chip ${cfg.n===v?'on':''}" data-v="${v}">${v===999?'全問':v+'問'}</button>`).join("")}
   <button class="chip ${cfg.wrongOnly?'on':''}" id="wo">間違えた問題だけ (${Object.keys(store.wrong).length})</button></div>
  <h2>表示言語</h2><div class="row" id="lg">
-  ${LANGS.map(([v,l])=>`<button class="chip ${cfg.lang===v?'on':''}" data-v="${v}">${l}</button>`).join("")}</div></div>
+  ${LANGS.map(([v,l])=>`<button class="chip ${cfg.lang===v?'on':''}" data-v="${v}">${l}</button>`).join("")}</div>
+ ${GD?`<h2>用語のタップ説明</h2><div class="row" id="gt"><button class="chip ${store.nogl?'':'on'}" data-v="1">オン</button><button class="chip ${store.nogl?'on':''}" data-v="0">オフ</button></div><p class="sub" style="margin:6px 0 0;font-size:.8rem">オンにすると、問題・選択肢・解説の中の用語に<span class="gl" style="cursor:default">点線</span>が付き、タップで意味を表示します(選択肢の中の用語をタップしても回答にはなりません)。</p>`:""}</div>
  <button class="btn" id="go" ${p.length?'':'disabled'}>スタート (${Math.min(cfg.n,p.length)}/${p.length}問)</button>
  ${store.hist.length?`<h2>最近の結果</h2><div class="card">${store.hist.slice(-5).reverse().map(h=>`<div class="dom"><span>${h.date} ${h.exam}</span><span></span><span>${h.score}/${h.total}</span></div>`).join("")}<button class="btn ghost" id="rs" style="margin-top:8px">履歴・間違いをリセット</button></div>`:""}
  <small class="note">全${total}問。問題文と選択肢は英語の原文と日本語訳を収録しています(問題画面の「訳」ボタンでも切り替えられます)。回答後は、すべての選択肢について正解・誤りの理由を表示します。「公式サンプル」はExam Guide掲載の例題です。選択肢の並びは毎回ランダムです。</small>`;
@@ -636,8 +692,9 @@ function home(){
  $("#dm").onclick=e=>{const v=+e.target.dataset.v;if(v){cfg.domains.has(v)?cfg.domains.delete(v):cfg.domains.add(v);home()}};
  $("#nn").onclick=e=>{if(e.target.id==="wo"){cfg.wrongOnly=!cfg.wrongOnly;home()}else if(e.target.dataset.v){cfg.n=+e.target.dataset.v;home()}};
  $("#lg").onclick=e=>{const v=e.target.dataset.v;if(v){setLang(v);home()}};
+ const gt=$("#gt");if(gt)gt.onclick=e=>{const v=e.target.dataset.v;if(v){store.nogl=v==="0";save();home()}};
  $("#go").onclick=()=>start(p);
- const rs=$("#rs");if(rs)rs.onclick=()=>{if(rs.dataset.c){store={wrong:{},hist:[],lang:cfg.lang};save();home()}else{rs.dataset.c=1;rs.textContent="本当に削除する(もう一度タップ)"}};
+ const rs=$("#rs");if(rs)rs.onclick=()=>{if(rs.dataset.c){store={wrong:{},hist:[],lang:cfg.lang,nogl:store.nogl};save();home()}else{rs.dataset.c=1;rs.textContent="本当に削除する(もう一度タップ)"}};
  window.scrollTo(0,0);
 }
 
@@ -647,7 +704,7 @@ function start(p){
  show();
 }
 
-function show(){
+function show(){closePop();
  const it=S.items[S.i],q=it.q,multi=q.k>1;
  let sel=new Set(),done=false;
  app.innerHTML=`
@@ -668,13 +725,13 @@ function show(){
   done=true;
   const right=it.opts.every((o,i)=>o.ok===sel.has(i));
   opts.forEach((b,i)=>{
-   const o=it.opts[i];b.disabled=true;b.classList.remove("sel");
+   const o=it.opts[i];b.classList.add("dis");b.setAttribute("aria-disabled","true");b.classList.remove("sel");
    if(o.ok)b.classList.add("ok");else if(sel.has(i))b.classList.add("ng");
-   b.querySelector(".ot").insertAdjacentHTML("beforeend",`<div class="why ${o.ok?'c':'w'}"><b>${o.ok?'✓ 正解':'✗ 誤り'}${sel.has(i)?'(あなたの回答)':''}</b>${esc(o.why)}</div>`);
+   b.querySelector(".ot").insertAdjacentHTML("beforeend",`<div class="why ${o.ok?'c':'w'}"><b>${o.ok?'✓ 正解':'✗ 誤り'}${sel.has(i)?'(あなたの回答)':''}</b>${hl(o.why)}</div>`);
   });
   if(right){S.score++;delete store.wrong[q.id]}else store.wrong[q.id]=1;
   S.res.push({q,right});save();
-  $("#fb").innerHTML=`<div class="exp"><b>${right?"✅ 正解":"❌ 不正解"}</b><br>ポイント:${esc(q.e)}</div>`;
+  $("#fb").innerHTML=`<div class="exp"><b>${right?"✅ 正解":"❌ 不正解"}</b><br>ポイント:${hl(q.e)}</div>`;
   act.hidden=false;act.disabled=false;act.textContent=S.i+1<S.items.length?"次へ":"結果を見る";
   act.onclick=()=>{S.i++;S.i<S.items.length?show():result()};
  }
@@ -687,7 +744,7 @@ function show(){
  window.scrollTo(0,0);
 }
 
-function result(){
+function result(){closePop();
  const n=S.items.length,pct=Math.round(S.score/n*100);
  const by={};S.res.forEach(r=>{const k=r.q.exam+r.q.d;(by[k]=by[k]||{exam:r.q.exam,d:r.q.d,c:0,t:0}).t++;if(r.right)by[k].c++});
  store.hist.push({date:new Date().toLocaleDateString("ja-JP"),exam:cfg.exam==="A"?"F+P":cfg.exam,score:S.score,total:n});
@@ -700,8 +757,8 @@ function result(){
  <h2>ドメイン別</h2>
  ${Object.values(by).sort((a,b)=>a.exam.localeCompare(b.exam)||a.d-b.d).map(x=>{const p=Math.round(x.c/x.t*100);return `<div class="dom"><span>${x.exam} D${x.d} ${(x.exam==="F"?DOM.F:DOM.P)[x.d-1]}</span><div class="bar"><i style="width:${p}%"></i></div><span>${x.c}/${x.t}</span></div>`}).join("")}</div>
  ${wrong.length?`<h2>間違えた問題の復習</h2>${wrong.map(r=>`<div class="card"><span class="tag">${r.q.exam} D${r.q.d} ${dname(r.q)}</span><div class="q" style="font-size:.95rem">${bi(r.q.en,r.q.ja)}</div>
-  <ul class="rv">${r.q.o.map((x,i)=>`<li class="${i<r.q.k?'c':''}">${bi(x[0],x[1])}<div class="why ${i<r.q.k?'c':'w'}"><b>${i<r.q.k?'✓ 正解':'✗ 誤り'}</b>${esc(x[2])}</div></li>`).join("")}</ul>
-  <div class="exp">ポイント:${esc(r.q.e)}</div></div>`).join("")}`:""}
+  <ul class="rv">${r.q.o.map((x,i)=>`<li class="${i<r.q.k?'c':''}">${bi(x[0],x[1])}<div class="why ${i<r.q.k?'c':'w'}"><b>${i<r.q.k?'✓ 正解':'✗ 誤り'}</b>${hl(x[2])}</div></li>`).join("")}</ul>
+  <div class="exp">ポイント:${hl(r.q.e)}</div></div>`).join("")}`:""}
  <button class="btn" id="again">もう一度</button><div style="height:8px"></div><button class="btn ghost" id="hm">ホームへ</button>`;
  $("#again").onclick=()=>{const p=pool();start(p.length?p:Q)};
  $("#hm").onclick=home;window.scrollTo(0,0);
