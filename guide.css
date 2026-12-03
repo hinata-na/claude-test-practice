@@ -1,0 +1,30 @@
+:root{--bg:#faf9f5;--card:#fff;--ink:#1f1e1d;--mut:#6b6a68;--line:#e4e1d8;--acc:#d97757;--sel:#fff3ec}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1b19;--card:#262522;--ink:#f1efe8;--mut:#a5a299;--line:#3b3a36;--sel:#3a2b24}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 -apple-system,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+nav.top{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+nav.top a{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;color:var(--ink);text-decoration:none;font-size:.85rem}
+nav.top a.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.notice{background:var(--sel);border-left:4px solid var(--acc);border-radius:8px;padding:10px 12px;font-size:.85rem;margin:0 0 16px}
+h1{font-size:1.35rem;line-height:1.4;margin:8px 0 4px}
+.meta{color:var(--mut);font-size:.85rem;margin:0 0 16px}
+h2{font-size:1.15rem;margin:32px 0 10px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+h3{font-size:1.02rem;margin:24px 0 6px;color:var(--acc)}
+h4{font-size:.95rem;margin:16px 0 2px}
+h4 small{color:var(--mut);font-weight:400}
+p{margin:6px 0 10px}
+ul,ol{padding-left:1.4em;margin:6px 0 12px}
+li{margin:4px 0}
+table{width:100%;border-collapse:collapse;margin:8px 0 16px;font-size:.92rem;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+th{background:var(--sel);white-space:nowrap}
+td.n{text-align:right;white-space:nowrap}
+.toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:.9rem}
+.toc ol{margin:4px 0}
+.toc a{color:var(--ink)}
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}
+.q .h{font-weight:700;color:var(--acc);font-size:.9rem}
+.q ol{list-style:upper-alpha}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:var(--sel);padding:1px 4px;border-radius:4px}
+footer{color:var(--mut);font-size:.8rem;margin:32px 0 16px}
