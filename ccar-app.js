@@ -1,6 +1,9 @@
 /* CCAR 練習アプリ (CCAR-F / CCAR-P 共通)
    データは data-ccar-f.js / data-ccar-p.js の CCARF / CCARP。
-   q = [domain, scenario, en, ja, [[en, ja, 選択肢の解説], ...], ポイント, 正解数k, 公式サンプルか] */
+   q = [domain, scenario, en, ja, [[en, ja, 選択肢の解説], ...], ポイント, 正解数k, 公式サンプルか,
+        資料(省略可: {c:見出し, b:本文})] */
+// 設定ファイル・ログ・トレース・評価結果などの資料を等幅で表示する。用語のハイライトはかけない。
+const artBlock=a=>a?`<div class="art"><div class="artc">${esc(a.c)}</div><pre>${esc(a.b)}</pre></div>`:"";
 const app=$("#app");
 const EX={F:CCARF,P:CCARP};
 const LS="ccar-quiz-v1";
@@ -11,7 +14,7 @@ const LANGS=[["en","英語のみ"],["both","英語+日本語訳"],["ja","日本�
 /* 全問を {id, exam, d, scen, en, ja, o, e, k, official} に展開 */
 const Q=[];
 Object.keys(EX).forEach(ex=>EX[ex].q.forEach((x,i)=>Q.push({
- id:ex+i,exam:ex,d:x[0],scen:x[1],en:x[2],ja:x[3],o:x[4],e:x[5],k:x[6]||1,official:!!x[7]
+ id:ex+i,exam:ex,d:x[0],scen:x[1],en:x[2],ja:x[3],o:x[4],e:x[5],k:x[6]||1,official:!!x[7],art:x[8]||null
 })));
 let cfg={exam:"F",mode:"real",n:20,wrongOnly:false,domains:new Set(),pick:new Set(),lang:store.lang||"both",mock:store.mock!==0};
 const allDom=ex=>new Set(EX[ex].dom.map((_,i)=>i+1));
@@ -35,8 +38,15 @@ const base=()=>Q.filter(q=>q.exam===cfg.exam&&cfg.domains.has(q.d)&&(!cfg.wrongO
 function buildReal(){
  const d=EX[cfg.exam],p=base();
  if(d.scen.length){
+  // 選んだシナリオから均等に取る(後ろのシナリオだけが削られないようにする)
+  const pick=[...cfg.pick].sort((a,b)=>a-b);
+  const per=Math.floor(d.items/pick.length);
+  let rest=d.items-per*pick.length;
   const out=[];
-  [...cfg.pick].sort((a,b)=>a-b).forEach(si=>shuffle(p.filter(q=>q.scen===si)).forEach(q=>out.push(q)));
+  pick.forEach(si=>{
+   const quota=per+(rest>0?1:0); if(rest>0)rest--;
+   shuffle(p.filter(q=>q.scen===si)).slice(0,quota).forEach(q=>out.push(q));
+  });
   return out.slice(0,d.items);
  }
  // ドメインごとの出題数。四捨五入だと合計が items を超えるので、
@@ -57,7 +67,14 @@ function buildSet(){
 const realCount=()=>{
  const d=EX[cfg.exam];
  if(!d.scen.length)return Math.min(d.items,base().length);
- return Math.min(d.items,base().filter(q=>cfg.pick.has(q.scen)).length);
+ const pick=[...cfg.pick];
+ const per=Math.floor(d.items/(pick.length||1));
+ let rest=d.items-per*pick.length,n=0;
+ pick.forEach(si=>{
+  const quota=per+(rest>0?1:0); if(rest>0)rest--;
+  n+=Math.min(quota,base().filter(q=>q.scen===si).length);
+ });
+ return Math.min(d.items,n);
 };
 
 function home(){closePop();
@@ -87,7 +104,7 @@ function home(){closePop();
  ${GD?`<h2>用語のタップ説明</h2><div class="row" id="gt"><button class="chip ${store.nogl?'':'on'}" data-v="1">オン</button><button class="chip ${store.nogl?'on':''}" data-v="0">オフ</button></div>`:""}</div>
  <button class="btn" id="go" ${cnt?'':'disabled'}>スタート (${cnt}問)</button>
  ${store.hist.length?`<h2>最近の結果</h2><div class="card">${store.hist.slice(-6).reverse().map(h=>`<div class="dom"><span>${h.date} ${h.exam}${h.mode==="real"?" 本番形式":""}</span><div class="bar"><i style="width:${Math.round(h.score/h.total*100)}%"></i></div><span>${h.score}/${h.total}</span></div>`).join("")}<button class="btn ghost" id="rs" style="margin-top:8px">履歴・間違いをリセット</button></div>`:""}
- <small class="note">CCAR-F は${EX.F.q.length}問(公式サンプル12問を収録)、CCAR-P は${EX.P.q.length}問(公式サンプル3問を収録)。CCAR-F の本番形式は、本番と同じく6シナリオから4つを抽選して出題します(そのためドメインの比率はシナリオの抽選で変動します)。CCAR-P の本番形式は、ドメインの比率を本番のブループリントに合わせて抽出します。本番形式では制限時間を過ぎるとその場で終了して採点します。模試を選ぶと、正解と解説は最後にまとめて表示します。「Select 2」と書かれた問題は複数選択です。問題文と選択肢は英語の原文と日本語訳を収録し、採点後はすべての選択肢について正解・誤りの理由を表示します。選択肢の並びは毎回ランダムです。</small>`;
+ <small class="note">CCAR-F は${EX.F.q.length}問(公式サンプル12問を収録)、CCAR-P は${EX.P.q.length}問(公式サンプル3問を収録)。CCAR-F の本番形式は、本番と同じく6シナリオから4つを抽選して出題します(そのためドメインの比率はシナリオの抽選で変動します)。CCAR-P の本番形式は、ドメインの比率を本番のブループリントに合わせて抽出します。本番形式では制限時間を過ぎるとその場で終了して採点します。模試を選ぶと、正解と解説は最後にまとめて表示します。「Select 2」と書かれた問題は複数選択です。設定ファイル・ログ・トレース・評価結果などの資料を読ませる問題も収録しています。問題文と選択肢は英語の原文と日本語訳を収録し、採点後はすべての選択肢について正解・誤りの理由を表示します。選択肢の並びは毎回ランダムです。</small>`;
  $("#ex").onclick=e=>{const v=e.target.dataset.v;if(v){cfg.exam=v;cfg.domains=allDom(v);cfg.pick=pickDefault(v);home()}};
  $("#md").onclick=e=>{const v=e.target.dataset.v;if(v){cfg.mode=v;home()}};
  const sc=$("#sc");if(sc)sc.onclick=e=>{
@@ -172,6 +189,7 @@ function show(){closePop();
   </div>`:""}
  <div class="card">
   <span class="tag">${EX[q.exam].code} · D${q.d} ${dname(q)}${q.official?" · 公式サンプル":""}</span>
+  ${artBlock(q.art)}
   <div class="q">${bi(q.en,q.ja)}</div>
   ${multi?`<p class="hint">Select ${q.k}(${q.k}つ選択)</p>`:""}
   <div id="opts">${it.opts.map((o,i)=>`<button class="opt${sel.has(i)?" sel":""}" data-i="${i}"><b>${"ABCDEF"[i]}.</b><div class="ot">${bi(o.en,o.ja)}</div></button>`).join("")}</div>
@@ -219,6 +237,7 @@ function review(r){
  const d=EX[r.q.exam],opts=r.it?r.it.opts:r.q.o.map((x,i)=>({en:x[0],ja:x[1],why:x[2],ok:i<r.q.k}));
  const sel=r.it?r.it.sel:new Set();
  return `<div class="card"><span class="tag">${d.code} D${r.q.d} ${dname(r.q)}${r.q.official?" · 公式サンプル":""}${r.it&&r.it.flag?" · 🚩あやしい":""}${r.answered===false?" · 未回答":""}</span>
+  ${artBlock(r.q.art)}
   <div class="q" style="font-size:.95rem">${bi(r.q.en,r.q.ja)}</div>
   <ul class="rv">${opts.map((o,i)=>`<li class="${o.ok?'c':''}">${bi(o.en,o.ja)}<div class="why ${o.ok?'c':'w'}"><b>${o.ok?'✓ 正解':'✗ 誤り'}${sel.has(i)?'(あなたの回答)':''}</b>${hl(o.why)}</div></li>`).join("")}</ul>
   <div class="exp">ポイント:${hl(r.q.e)}</div></div>`;

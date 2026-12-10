@@ -52,11 +52,12 @@ h3.cat{margin:20px 0 8px}
 <li>練習問題の Foundations で8割を目指す</li>
 <li>並行して <span class="tg L">新しく覚える</span> の用語を、カテゴリごとに少しずつ覚えて Professional に進む</li>
 </ol>
-<p style="font-size:.85rem;color:var(--mut)">各用語の「覚えた」を押すと、このブラウザに記録されます。「覚えたものを隠す」で残りだけを表示できます。</p>
+<p style="font-size:.85rem;color:var(--mut)">各用語の「覚えた」を押すと、このブラウザに記録されます。「覚えたものを隠す」で残りだけを表示できます。<br>「新しく覚える/要確認/理解済み」は Developer 版(CCDV)の学習時に行った自己評価です。アーキテクト版の準備では、下の <b>CCAR</b> の絞り込みで「実際に練習問題に出る語」に寄せて使ってください。</p>
 </div>
 
 <input type="search" id="q" placeholder="用語を検索(例: SLO、キャッシュ、recall)">
 <div class="row" id="fs"></div>
+<div class="row" id="fx"></div>
 <div class="row" id="fc"></div>
 <div class="row"><button class="chip" id="hide">覚えたものを隠す</button></div>
 <div class="cnt" id="cnt"></div>
@@ -71,11 +72,15 @@ const LS="ccdv-glossary-v1";
 let done;try{done=JSON.parse(localStorage.getItem(LS))||{}}catch(e){done={}}
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(done))}catch(e){}};
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let fs="todo",fc="all",hide=false;
+let fs="todo",fc="all",fx="all",hide=false;
 const FS=[["todo","要確認+新しく覚える"],["C","要確認"],["L","新しく覚える"],["O","理解済み"],["all","すべて"]];
+// CCAR の練習問題に実際に出てくるかで絞り込む(9列目のタグ)
+const FX=[["all","CCAR: すべて"],["any","CCARに出る語"],["F","CCAR-Fに出る"],["P","CCAR-Pに出る"],["none","CCARには出ない"]];
+const ccarLabel=t=>t==="FP"?"CCAR-F/P":t==="F"?"CCAR-F":t==="P"?"CCAR-P":"";
 
 function chips(){
  document.getElementById("fs").innerHTML=FS.map(([v,l])=>`<button class="chip ${fs===v?'on':''}" data-v="${v}">${l}</button>`).join("");
+ document.getElementById("fx").innerHTML=FX.map(([v,l])=>`<button class="chip ${fx===v?'on':''}" data-v="${v}">${l}</button>`).join("");
  document.getElementById("fc").innerHTML=[["all","全カテゴリ"],...Object.entries(CAT)].map(([v,l])=>`<button class="chip ${fc===v?'on':''}" data-v="${v}">${l}</button>`).join("");
  document.getElementById("hide").classList.toggle("on",hide);
 }
@@ -83,7 +88,8 @@ function render(){
  chips();
  const q=document.getElementById("q").value.trim().toLowerCase();
  const order={C:0,L:1,O:2};
- const items=G.filter(g=>(fs==="all"||(fs==="todo"?g[3]!=="O":g[3]===fs))&&(fc==="all"||g[0]===fc)&&(!hide||!done[g[1]])&&(!q||g.join(" ").toLowerCase().includes(q)));
+ const okx=g=>fx==="all"||(fx==="any"?!!g[8]:fx==="none"?!g[8]:(g[8]||"").includes(fx));
+ const items=G.filter(g=>(fs==="all"||(fs==="todo"?g[3]!=="O":g[3]===fs))&&(fc==="all"||g[0]===fc)&&okx(g)&&(!hide||!done[g[1]])&&(!q||g.join(" ").toLowerCase().includes(q)));
  const known=G.filter(g=>done[g[1]]).length;
  document.getElementById("cnt").textContent=`${items.length}語を表示中 ・ 覚えた: ${known}/${G.length}語`;
  let html="";
@@ -91,7 +97,7 @@ function render(){
   const arr=items.filter(g=>g[0]===c).sort((a,b)=>order[a[3]]-order[b[3]]);
   if(!arr.length)continue;
   html+=`<h3 class="cat">${CAT[c]}</h3>`+arr.map(g=>`<div class="card ${done[g[1]]?'done':''}">
-   <div class="tags"><span class="tg ${g[3]}">${ST[g[3]]}</span><span class="tg ex">${EX[g[4]]}</span></div>
+   <div class="tags"><span class="tg ${g[3]}">${ST[g[3]]}</span><span class="tg ex">${EX[g[4]]}</span>${g[8]?`<span class="tg ex">${ccarLabel(g[8])}</span>`:""}</div>
    <div><span class="t">${esc(g[1])}</span>${g[2]?`<span class="sub">${esc(g[2])}</span>`:""}</div>
    <div class="d">${esc(g[5])}</div>
    ${g[6]?`<div class="pt">試験のポイント:${esc(g[6])}</div>`:""}
@@ -100,6 +106,7 @@ function render(){
  document.getElementById("list").innerHTML=html||'<p>該当する用語はありません。</p>';
 }
 document.getElementById("fs").onclick=e=>{const v=e.target.dataset.v;if(v){fs=v;render()}};
+document.getElementById("fx").onclick=e=>{const v=e.target.dataset.v;if(v){fx=v;render()}};
 document.getElementById("fc").onclick=e=>{const v=e.target.dataset.v;if(v){fc=v;render()}};
 document.getElementById("hide").onclick=()=>{hide=!hide;render()};
 document.getElementById("q").oninput=render;

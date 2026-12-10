@@ -647,10 +647,10 @@ CCARP.q.push(
 `ツールは既定で最小限の射影を返し、必要時に詳細を取得できる形にする(コンテキスト効率の良いアクセスパターン)。`,1,0],
 
 [3,0,
-`A nightly job sends 120,000 documents through a synchronous endpoint over six hours, with 40 parallel workers that frequently hit rate limits. Results are needed by 7 a.m. and the job starts at 10 p.m. What should the architect propose?`,
-`夜間のジョブが、40の並列ワーカーで12万件の文書を同期エンドポイントへ6時間かけて送っており、頻繁にレート制限に当たっています。結果は午前7時までに必要で、ジョブは午後10時に開始します。アーキテクトは何を提案すべきですか。`,
-[[`Move the job to the Message Batches API, which fits the 9-hour window and removes the rate-limit pressure while halving cost.`,
-  `ジョブを Message Batches API に移す。9時間の猶予に収まり、レート制限の圧力を解消しつつコストも半減する。`,
+`A nightly job sends 120,000 documents through a synchronous endpoint over six hours, with 40 parallel workers that frequently hit rate limits. The results feed a weekly report, so any delivery within 30 hours of submission is acceptable. What should the architect propose?`,
+`夜間のジョブが、40の並列ワーカーで12万件の文書を同期エンドポイントへ6時間かけて送っており、頻繁にレート制限に当たっています。結果は週次レポートに使われるため、投入から30時間以内に届けば許容されます。アーキテクトは何を提案すべきですか。`,
+[[`Move the job to the Message Batches API, which fits the 30-hour tolerance and removes the rate-limit pressure while halving cost.`,
+  `ジョブを Message Batches API に移す。最大24時間の処理窓が30時間の許容に収まり、レート制限の圧力を解消しつつコストも半減する。`,
   `レイテンシに余裕のある大量・非同期の処理はバッチが適する。`],
  [`Increase the number of parallel workers to 100 so that the job completes before the rate limits begin to accumulate overnight.`,
   `並列ワーカーを40から100に増やして処理を前倒しし、レート制限が蓄積し始める前に夜間のジョブ全体を終わらせられるようにする。`,
@@ -1174,8 +1174,8 @@ CCARP.q.push(
  [`Add prompt caching for the 20,000-token context, since cached input tokens remove most of the latency.`,
   `20,000トークンの文脈にプロンプトキャッシュを適用する。キャッシュされた入力はレイテンシの大半を取り除くため。`,
   `入力の処理時間は減るが、3回の順次往復が残るため1秒の達成は示せない。`],
- [`Document the 1-second target as a best-effort goal in the runbook, and track breaches as operational incidents.`,
-  `1秒の目標はランブック上で努力目標として記載し、未達はインシデントとして記録する。`,
+ [`Document the 1-second target as a best-effort goal in the runbook, and track any breaches of it as operational incidents in the weekly review.`,
+  `1秒の目標はランブック上で努力目標として記載し、未達は週次の振り返りでインシデントとして記録する。`,
   `合意の文面を直さずに運用側へ押し付けており、矛盾は解消していない。`]],
 `支えられない約束は、実測を示して要件の明確化か設計変更に持ち込む。指標の読み替えや運用への転嫁は解決にならない。`,1,0],
 
@@ -1205,7 +1205,7 @@ CCARP.q.push(
  [`State that the schema constrains the output format, and that malformed responses have not appeared in testing.`,
   `スキーマが出力形式を制約し、テストでは不正な応答が現れていないと記述する。`,
   `テストで出なかったことを保証と扱っている。残存リスクの扱いが決まらない。`],
- [`State that a larger model is used to reduce the chance of malformed output below the service's error budget.`,
+ [`State that a larger model is used to reduce the chance of malformed output below the service's stated error budget.`,
   `不正な出力の確率をサービスのエラーバジェット以下に抑えるため、より大きなモデルを使うと記述する。`,
   `確率を下げる手段であり、不正な応答が出たときの扱いが決まらない。`],
  [`State that the downstream system will reject malformed payloads, so the service does not need to validate them.`,
@@ -1365,7 +1365,7 @@ CCARP.q.push(
  [`A zero-data-retention configuration on the first-party API would satisfy the residency requirement instead.`,
   `一次APIでゼロデータ保持を設定することで、代わりにレジデンシーの要件を満たせる。`,
   `ゼロデータ保持は保持期間の制御で、処理の場所を変えない。`],
- [`The newest Claude features will reach the chosen cloud surface at the same time as they become available on the first-party Anthropic API.`,
+ [`The newest Claude features will reach the chosen cloud surface at the same time as they become available on the first-party Anthropic API in every region.`,
   `新しい Claude の機能は、一次の Anthropic API で使えるようになるのと同じタイミングで、選んだクラウドの面にも提供される。`,
   `一般にクラウドの面では機能提供が遅れる。トレードオフとして受け入れる必要がある。`],
  [`Mirroring the documents into the EU after each request keeps the model inputs inside the boundary.`,
@@ -1472,4 +1472,196 @@ CCARP.q.push(
   `完了した登録を毎週サンプリングし、提出文書と突き合わせて確認する。`,
   `事後の確認であり、実行済みの支払いは取り消せない。`]],
 `ゲートは不可逆かつ影響の大きい工程に置く。外部から来る文書は信頼できないデータとして扱う。`,2,0]
+);
+/* ===== 追加分: 資料(設定・ログ・評価結果・構成図)を読ませる問題 8問 ===== */
+CCARP.q.push(
+[3,0,
+`The agent above answers customer questions and updates ticket status. Which change set applies least privilege first?`,
+`上のエージェントは顧客の質問に回答し、チケットの状態を更新します。最小権限を適用するうえで、まず行うべき変更の組み合わせはどれですか。`,
+[[`Remove shell, scope run_sql to read-only on the support schema, and constrain send_email to the ticket's requester.`,
+  `shell を削除し、run_sql をサポートスキーマの読み取り専用に絞り、send_email の宛先をチケットの申請者に限定する。`,
+  `ユースケースに不要な権限を消し、残す権限は範囲を狭める。攻撃面が最も大きい3点に直接効く。`],
+ [`Keep the tools and switch the service account from admin to a role with the same permissions under a different name.`,
+  `ツールはそのままにし、サービスアカウントを admin から、同じ権限を持つ別名のロールへ切り替える。`,
+  `名前が変わるだけで実効権限は同じ。最小権限になっていない。`],
+ [`Keep the tools and add a system prompt rule listing the operations that the agent is allowed to perform.`,
+  `ツールはそのままにし、エージェントが実行してよい操作を列挙した規則をシステムプロンプトに追加する。`,
+  `権限は開いたままで、指示は強制力を持たない。`],
+ [`Keep the tools and add a human approval gate in front of every tool call the agent makes.`,
+  `ツールはそのままにし、エージェントのすべてのツール呼び出しの前に人間の承認ゲートを置く。`,
+  `可逆で低リスクな照会まで止まり、運用が成立しない。権限設計の問題も残る。`]],
+`最小権限は、不要なツールの削除・読み取り専用化・宛先や範囲の限定で実現する。指示や名前の変更では達成されない。`,1,0,
+{"c":"agent.yaml(抜粋)","b":`tools:
+  - name: read_ticket     scope: tickets:read
+  - name: update_ticket   scope: tickets:write
+  - name: run_sql         scope: db:rw          # 全スキーマ
+  - name: send_email      recipients: "*"
+  - name: shell           allow: ["*"]
+auth:
+  service_account: support-bot (admin)`}],
+
+[3,0,
+`Which control set addresses what the trace above shows?`,
+`上のトレースが示している状況に対処する制御の組み合わせはどれですか。`,
+[[`Honor retry-after, add exponential backoff with jitter, and cap client-side concurrency.`,
+  `retry-after に従い、ジッターつきの指数バックオフを入れ、クライアント側の同時実行数に上限を設ける。`,
+  `待機を指示されたのに即座に再試行しており、240並列で輻輳を悪化させている。3点がそれぞれの原因に対応する。`],
+ [`Raise the per-minute request limit with the provider and keep the current client behavior unchanged.`,
+  `提供者と交渉して毎分のリクエスト上限を上げ、クライアントの挙動は現状のまま維持する。`,
+  `上限を上げても即時再試行の挙動が残り、次の急増で同じことが起きる。`],
+ [`Add a circuit breaker that opens after 50 consecutive errors and closes again after one hour.`,
+  `連続50エラーで開き、1時間後に閉じるサーキットブレーカーを追加する。`,
+  `粒度が粗すぎる。開くまでに輻輳が起き、開いた後は1時間使えなくなる。`],
+ [`Switch to a smaller model so that each request consumes less of the rate limit.`,
+  `より小さいモデルに切り替え、1リクエストあたりのレート上限の消費を減らす。`,
+  `レート制限はリクエスト数とトークン数で決まり、即時再試行の問題は解決しない。`]],
+`429 で retry-after を無視した即時再試行は輻輳を増やす。バックオフ・ジッター・同時実行の上限で抑える。`,1,0,
+{"c":"統合層のログ(抜粋)","b":`12:00:01  POST /v1/messages   429   retry-after: 12
+12:00:01  retry 1 (no delay)  429
+12:00:01  retry 2 (no delay)  429
+12:00:02  retry 3 (no delay)  429
+12:00:02  in-flight requests: 240
+12:00:02  circuit breaker: closed (作動せず)`}],
+
+[4,0,
+`Which decision does the evaluation table above support?`,
+`上の評価結果の表は、どの判断を支持しますか。`,
+[[`Ship A, because B breaks the binding latency and cost limits, and the 1.9-point gap rests on a single run per case.`,
+  `Aを出す。Bは拘束条件であるレイテンシとコストの上限を破っており、1.9ポイントの差もケースあたり1試行の結果にすぎない。`,
+  `拘束条件を破る設定は選べない。試行1回の差は実行ごとのばらつきと区別できない。`],
+ [`Ship B, because accuracy is the dimension that affects users most directly.`,
+  `Bを出す。精度は利用者に最も直接影響する次元であるため。`,
+  `レイテンシとコストの上限は要件として示されている。満たさない設定は選べない。`],
+ [`Ship B and raise the latency budget, since 4.8 seconds is still acceptable for most of the users in this workflow.`,
+  `Bを出し、レイテンシの予算を引き上げる。4.8秒はほとんどの利用者には許容されるため。`,
+  `要件を自分の都合で書き換えている。変更するなら根拠を示して合意を取り直す必要がある。`],
+ [`Ship neither and collect more cases, because the accuracy difference is within noise.`,
+  `どちらも出さず、ケースを増やす。精度の差はばらつきの範囲内であるため。`,
+  `現行のAは制約を満たしており、出さない理由がない。差の検証は並行して行えばよい。`]],
+`拘束条件(レイテンシ・コスト)を破る設定は選べない。1試行の差はばらつきと切り分けられない。`,1,0,
+{"c":"評価結果(120ケース)","b":`設定   正答率   p95レイテンシ   1件あたりコスト   試行数/ケース
+A      82.1%       1.9s           $0.004            1
+B      84.0%       4.8s           $0.011            1
+
+制約: p95 <= 2.5s / コスト <= $0.006 / 正答率は現状(82.0%)以上`}],
+
+[4,0,
+`Which bias do these results point to, and what is the matching correction?`,
+`上の結果が示しているバイアスと、それに対応する是正はどれですか。`,
+[[`Verbosity bias: score each rubric criterion on the evidence present in the answer, and measure length separately.`,
+  `冗長性バイアス。ルーブリックの各基準を回答に含まれる根拠で採点し、長さは別軸で測る。`,
+  `提示順を入れ替えても勝率がほぼ変わらないので位置バイアスではない。勝率が文字数に連動している。`],
+ [`Position bias: present each pair in both orders and average the two judgments.`,
+  `位置バイアス。各ペアを両方の順序で提示して2つの判定を平均する。`,
+  `入れ替えても71%→70%で変化がない。位置では説明できない。`],
+ [`Self-preference bias: use a judge drawn from a different model family than the system that is under test.`,
+  `自己優遇バイアス。評価対象とは別のモデル系列のジャッジを使う。`,
+  `同じ系列が有利になっている証拠が表にない。`],
+ [`Judge drift: re-baseline the judge against the human-labeled set before using its scores.`,
+  `ジャッジのドリフト。スコアを使う前に、人手ラベルのセットに対して再較正する。`,
+  `ジャッジは変更されていない。時系列の変化を示すデータもない。`]],
+`位置を入れ替えて結果が変わらなければ位置バイアスではない。長さと勝率が連動していれば冗長性バイアス。`,1,0,
+{"c":"LLM-as-judge と人手レビューの比較(各300ケース)","b":`         ジャッジ勝率   人手の勝率   回答の平均文字数
+設定X        71%           49%           1,480
+設定Y        29%           51%             620
+
+提示順を入れ替えて再測定:  設定X 70%  /  設定Y 30%`}],
+
+[5,0,
+`A regulator must be able to reconstruct any automated credit decision for seven years. Which fields are missing from the record above?`,
+`規制当局は、自動与信判断を7年間にわたっていつでも再構成できる必要があります。上のレコードに欠けている項目はどれですか。`,
+[[`The inputs used, the identifiers of the retrieved context, the prompt version, and the human approver.`,
+  `使用した入力、取得した文脈の識別子、プロンプトのバージョン、人間の承認者。`,
+  `判断を再現するには、何を入力に、どの文脈と構成で、誰が承認したかが必要。モデル名と出力ハッシュだけでは足りない。`],
+ [`The latency and token counts of the request, so that performance can be audited alongside the decision.`,
+  `リクエストのレイテンシとトークン数。判断と併せて性能も監査できるようにする。`,
+  `運用の指標であり、判断の再構成には寄与しない。`],
+ [`The customer's full name and address, so that the record can be matched back to the application.`,
+  `顧客の氏名と住所。レコードを申込と突き合わせられるようにする。`,
+  `個人データを増やすのは目的に反する。申込との紐づけはIDで足りる。`],
+ [`The provider's request id, so that the record can be cross-checked against the provider's logs.`,
+  `提供者側のリクエストID。提供者のログと突き合わせられるようにする。`,
+  `あると便利だが、提供者のログ保持期間に依存し、7年の再構成を担保できない。`]],
+`監査可能性は、入力・取得した文脈・モデルとプロンプトのバージョン・出力・承認者が揃って成立する。`,1,0,
+{"c":"監査ログの1レコード","b":`{"ts":"2026-11-02T10:14:22Z",
+ "decision":"approve",
+ "amount":4200,
+ "model":"claude-x-20261001",
+ "output_hash":"9f2a4c...",
+ "actor":"svc-underwriting"}`}],
+
+[1,0,
+`Given the stated requirement, which component of the architecture above fails first?`,
+`示された要件のもとで、上のアーキテクチャのどのコンポーネントが最初に破綻しますか。`,
+[[`The shared vector index, because tenant separation is enforced by prompt text instead of a filter applied during retrieval.`,
+  `共有のベクトルインデックス。テナントの分離が、検索時のフィルタではなくプロンプトの文言で強制されているため。`,
+  `アクセス制御をモデルへの指示で実現している。検索の時点で絞り込まない限り他テナントの文書が返りうる。`],
+ [`The single agent process, because concurrent sessions from different tenants share the same memory space.`,
+  `単一のエージェントプロセス。異なるテナントの同時セッションが同じメモリ空間を共有するため。`,
+  `セッションごとに文脈は分かれる。要件が破れる直接の原因ではない。`],
+ [`The API gateway, because it does not authenticate the tenant before the request reaches the agent.`,
+  `APIゲートウェイ。リクエストがエージェントに届く前にテナントを認証していないため。`,
+  `構成図ではテナントは特定できている。問題は認証ではなく取得時の認可。`],
+ [`Postgres, because a tenant column is not sufficient protection without row-level security enabled.`,
+  `Postgres。行レベルセキュリティを有効にしない限り、テナント列だけでは保護にならないため。`,
+  `検討に値するが、要件が破れる経路として先に顕在化するのは共有インデックス側。`]],
+`テナント分離は取得の時点でフィルタとして強制する。プロンプトの指示はアクセス制御にならない。`,1,0,
+{"c":"提案されたアーキテクチャ","b":`[Web] -> [API gateway] -> [agent process x1] -> [Claude API]
+                               |
+                               +-> [vector index : 全テナント共有]
+                               +-> [postgres    : tenant 列あり]
+
+リクエストごとのプロンプト:
+  "テナント {{tenant}} の文書だけを使って回答すること"
+
+要件: あるテナントの文書が別のテナントに返ってはならない`}],
+
+[2,0,
+`Which change raises the cache read rate the most for the prompt above?`,
+`上のプロンプトについて、キャッシュの読み取り率を最も高める変更はどれですか。`,
+[[`Move the customer profile after the style guide and tool schemas, and set breakpoints at the end of each stable block.`,
+  `顧客プロフィールをスタイルガイドとツールスキーマの後ろへ移し、安定した各ブロックの末尾にブレークポイントを置く。`,
+  `接頭辞が毎回変わるのが原因。安定部分を前に集めて区切れば、13,600トークン分が読み取りで再利用できる。`],
+ [`Increase the cache lifetime so that entries survive between the daily traffic peaks.`,
+  `キャッシュの有効期間を延ばし、1日のピークのあいだもエントリが残るようにする。`,
+  `先頭が毎回変わるため、そもそも再利用できるエントリが作られない。`],
+ [`Split the style guide into four parts so that each of the parts can be cached independently of the others.`,
+  `スタイルガイドを4分割し、各部分が互いに独立してキャッシュされるようにする。`,
+  `分割しても顧客プロフィールが前にある限り、どの部分も毎回無効になる。`],
+ [`Cache the conversation history as well, since it is the largest variable part of the prompt.`,
+  `会話履歴もキャッシュする。プロンプトの中で最も大きい変動部分であるため。`,
+  `毎回変わる内容はキャッシュの再利用に向かない。`]],
+`プロンプトキャッシュは接頭辞単位。変動部分が先頭にあると毎回書き込みになる。安定部分を前に集めて区切る。`,1,0,
+{"c":"呼び出しごとのプロンプト構成とキャッシュ統計","b":`1. 顧客プロフィール      400 tokens   (顧客ごとに変わる)
+2. スタイルガイド     11,000 tokens   (四半期に1回更新)
+3. ツールスキーマ      2,600 tokens   (月1回更新)
+4. 会話履歴 + 質問      可変
+
+cache_read 4%  /  cache_write 96%  /  1日あたり 38,000 呼び出し`}],
+
+[7,0,
+`Security requires that the deny rules cannot be weakened by any team. What does the packaging above get wrong?`,
+`セキュリティ部門は、denyルールをどのチームも緩められないことを求めています。上のパッケージ化の何が誤っていますか。`,
+[[`Permissions shipped inside a plugin can be overridden locally; the deny rules belong in managed settings.`,
+  `プラグインに同梱した権限設定はローカルで上書きできる。denyルールは managed settings に置くべきである。`,
+  `配布物の中身(Skill・hook・サブエージェント・コマンド・MCP)はプラグインでよいが、譲れない制約は上書き不能な層に置く。`],
+ [`A plugin cannot ship hooks and subagent definitions together, so the hook has to be distributed separately.`,
+  `プラグインは hook とサブエージェント定義を同梱できないため、hook は別に配布する必要がある。`,
+  `プラグインは両方を含められる。前提が誤り。`],
+ [`The allow rule for git is too broad, and that is what lets teams weaken the deny rules.`,
+  `git に対する allow が広すぎる。それがチームにdenyルールを緩めさせている原因である。`,
+  `allow の広さとは別の問題。deny が上書き可能な層にあることが原因。`],
+ [`MCP servers cannot be referenced from a plugin manifest; they must be added to each repository's .mcp.json.`,
+  `MCP サーバーはプラグインのマニフェストから参照できず、各リポジトリの .mcp.json に追加する必要がある。`,
+  `プラグインから MCP 構成を配布できる。前提が誤り。`]],
+`再利用したい中身はプラグインで配り、強制したい制約は managed settings に置く。`,1,0,
+{"c":"plugin.json(社内マーケットプレイスで配布)","b":`{
+  "skills":      ["review"],
+  "hooks":       ["format-on-edit"],
+  "agents":      ["test-writer"],
+  "commands":    ["/ship"],
+  "mcpServers":  ["jira"],
+  "permissions": { "deny":  ["Bash(rm -rf*)"],
+                   "allow": ["Bash(git*)"] }
+}`}]
 );

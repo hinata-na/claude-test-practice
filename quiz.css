@@ -50,3 +50,6 @@ small.note{color:var(--mut);display:block;margin-top:14px;font-size:.78rem}
 #pop .tgs .L{border-color:var(--ng);color:var(--ng)}#pop .tgs .C{border-color:var(--acc);color:var(--acc)}#pop .tgs .O{border-color:var(--ok);color:var(--ok)}
 #pop p{margin:8px 0;font-size:.95rem}#pop .pp{border-left:4px solid var(--acc);background:var(--sel);border-radius:8px;padding:8px 10px;font-size:.9rem}
 #pop .row{margin-top:12px}#pop a.chip{text-decoration:none;display:inline-flex;align-items:center}
+.art{border:1px solid var(--line);border-radius:10px;background:var(--bg);margin:0 0 12px;overflow:hidden}
+.art .artc{font-size:.78rem;color:var(--mut);padding:6px 10px;border-bottom:1px solid var(--line);background:var(--card)}
+.art pre{margin:0;padding:10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;line-height:1.55;white-space:pre;overflow-x:auto;-webkit-overflow-scrolling:touch}

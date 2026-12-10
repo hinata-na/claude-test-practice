@@ -113,9 +113,9 @@ CCARF.q.push(
 [[`Continue while the response stop_reason is "tool_use" and terminate when stop_reason is "end_turn".`,
   `レスポンスの stop_reason が "tool_use" の間は継続し、"end_turn" になったら終了する。`,
   `stop_reason はモデルがツール実行を求めているか応答を終えたかを明示する信号。ループ制御はこれで行う。`],
- [`Continue while the response contains any tool_use block and terminate when the model returns only text content.`,
-  `レスポンスに tool_use ブロックが含まれている間は処理を継続し、モデルがテキストだけを返した時点でループを終了するようにする。`,
-  `挙動は近いが、テキスト内容の有無を終了判定に使うのは堅牢でない。正式な終了信号は stop_reason。`],
+ [`Continue while the response contains a text block and terminate on the first response that contains none.`,
+  `レスポンスにテキストのブロックが含まれている間は継続し、テキストを含まない最初の応答で終了する。`,
+  `テキストと tool_use は同じ応答に共存する。テキストの有無では継続も終了も正しく判定できない。`],
  [`Continue until the agent has called every tool in its allowedTools list at least once, then terminate.`,
   `allowedTools に並ぶすべてのツールを少なくとも1回呼ぶまで継続し、その後終了する。`,
   `タスクに不要なツールまで呼ばせることになり、エージェントループの考え方に反する。`],
@@ -331,8 +331,8 @@ CCARF.q.push(
 `冗長な出力や探索的なコンテキストを生むスキルは context: fork で分離する。`,1,0],
 
 [3,2,
-`A monorepo has eight packages, each with its own API conventions, testing standards, and deployment rules. The root CLAUDE.md has grown past 900 lines and maintainers edit the same file constantly, causing merge conflicts. What is the most maintainable restructuring?`,
-`モノレポに8つのパッケージがあり、それぞれ独自の API 規約、テスト基準、デプロイ規則を持っています。ルートの CLAUDE.md は900行を超え、各担当者が同じファイルを常に編集するためマージ競合が起きています。最も保守しやすい再構成はどれですか。`,
+`A monorepo has eight packages, each with its own API conventions, testing standards, and deployment rules, plus a handful of rules that must apply to every package. The root CLAUDE.md has grown past 900 lines and maintainers edit the same file constantly, causing merge conflicts. What is the most maintainable restructuring?`,
+`モノレポに8つのパッケージがあり、それぞれ独自の API 規約、テスト基準、デプロイ規則を持っています。加えて、全パッケージに共通で適用すべき規則もいくつかあります。ルートの CLAUDE.md は900行を超え、各担当者が同じファイルを常に編集するためマージ競合が起きています。最も保守しやすい再構成はどれですか。`,
 [[`Keep a short root CLAUDE.md and use @import to pull in the standards files that each package's maintainers own separately.`,
   `ルートの CLAUDE.md を短く保ち、@import で各パッケージの担当者が個別に管理する規約ファイルを読み込む。`,
   `@import は CLAUDE.md をモジュール化する仕組み。所有者を分けられ、競合も減る。`],
@@ -1005,8 +1005,8 @@ CCARF.q.push(
 [[`Temporarily disable the high false-positive category to restore developer trust while you improve its prompt.`,
   `誤検知の多いカテゴリを一時的に無効化し、プロンプトを改善する間に開発者の信頼を回復する。`,
   `誤検知の多いカテゴリは、正確なカテゴリへの信頼まで損なう。一時停止して信頼を守るのが妥当。`],
- [`Keep the category enabled but mark its findings as low severity so developers can triage them last.`,
-  `カテゴリは有効のままにし、指摘を低い深刻度として扱って開発者が最後に処理できるようにする。`,
+ [`Keep the category enabled but mark its findings as low severity so that developers can triage them after everything else.`,
+  `このカテゴリは有効のままにし、指摘を低い重大度として扱って、開発者が他をすべて片付けた後に見られるようにする。`,
   `ノイズはコメント欄に残り続け、無視の習慣は変わらない。`],
  [`Disable all categories until the entire review prompt has been rewritten and validated.`,
   `レビューのプロンプト全体を書き直して検証し終えるまで、すべてのカテゴリを無効化する。`,
@@ -1041,8 +1041,8 @@ CCARF.q.push(
 [[`Define an extraction tool whose JSON schema describes the fields, and read the structured data from the tool_use response.`,
   `項目を記述する JSON スキーマを持つ抽出ツールを定義し、tool_use の応答から構造化データを読み取る。`,
   `JSON スキーマ付きのツール使用は、スキーマに従う出力を保証し、構文エラーをなくす最も確実な方法。`],
- [`Add a post-processing step that strips markdown fences and trailing commas before parsing the response.`,
-  `応答を解析する前に、Markdown のフェンスと末尾のカンマを除去する後処理を追加する。`,
+ [`Add a post-processing step that strips markdown fences and trailing commas from the response before the pipeline parses it as JSON.`,
+  `応答から markdown のフェンスと末尾のカンマを除去する後処理を追加し、パイプラインが JSON として解析する前に整える。`,
   `既知の崩れ方だけに対応する対症療法で、新しい崩れ方には弱い。`],
  [`Add "Respond with raw JSON only. No markdown, no explanation." to the end of the prompt.`,
   `プロンプトの末尾に「生の JSON のみで応答すること。Markdown も説明も不要」を追加する。`,
@@ -1058,8 +1058,8 @@ CCARF.q.push(
 [[`Schemas eliminate syntax errors but not semantic errors, so validation of value correctness and field placement is still required.`,
   `スキーマは構文エラーをなくすが意味上の誤りは防がないため、値の正しさとフィールドの配置の検証が別途必要である。`,
   `厳密なスキーマは形式だけを保証する。合計の不一致や配置の誤りは意味上の問題で、別の検証が要る。`],
- [`The schema is under-specified and should declare every numeric field as required so the model fills them correctly.`,
-  `スキーマの指定が不十分であり、すべての数値フィールドを必須にすればモデルが正しく埋める。`,
+ [`The schema is under-specified and should declare every numeric field as required so that the model fills them in correctly on every document.`,
+  `スキーマの指定が不足している。すべての数値フィールドを必須と宣言し、どの文書でもモデルが正しく埋めるようにすべきである。`,
   `必須にしても値の正しさは保証されない。むしろ存在しない値の捏造を招く。`],
  [`The model tier is too small for arithmetic, and the fix is to move extraction to a larger model.`,
   `モデルの階層が算術に対して小さすぎるため、抽出をより大きなモデルへ移すのが対処である。`,
@@ -1098,8 +1098,8 @@ CCARF.q.push(
  [`Expand the enum each time a new document kind is observed in production traffic.`,
   `本番で新しい文書種別が観測されるたびに enum を拡張する。`,
   `拡張するまでの間は押し込めが続き、検知の仕組みもない。`],
- [`Keep the enum and add a separate boolean field indicating whether the model was confident in its choice.`,
-  `enum はそのままにし、選択に自信があったかを示すブール値のフィールドを別に追加する。`,
+ [`Keep the enum and add a separate boolean field indicating whether the model was confident in the document type it chose for the record.`,
+  `enum はそのままにし、そのレコードに対して選んだ文書種別にモデルが自信を持てたかどうかを示す別のブール値フィールドを追加する。`,
   `自己申告の確信度に頼る形で、未知の種別を表現できない点は変わらない。`]],
 `拡張が必要な分類は "other" + 詳細フィールド、判別不能には "unclear" を用意する。`,1,0],
 
@@ -1132,8 +1132,8 @@ CCARF.q.push(
  [`Order the tool definitions so extract_metadata appears first in the tools array.`,
   `tools 配列の先頭に extract_metadata が来るようツール定義の順序を変える。`,
   `定義の順序は呼び出し順を決めない。`],
- [`Merge the metadata fields into every enrichment tool's schema so they are always captured.`,
-  `メタデータの項目を各エンリッチメントツールのスキーマに統合し、常に取得されるようにする。`,
+ [`Merge the metadata fields into the schema of every enrichment tool, so that they are captured on every call.`,
+  `メタデータのフィールドを、補強系のすべてのツールのスキーマに統合し、どの呼び出しでも取得されるようにする。`,
   `同じ項目が重複して抽出され、不一致も起きうる。`]],
 `「このツールを先に必ず」は tool_choice の特定ツール強制、「何かしらツールを」は "any"。`,1,0],
 
@@ -1143,8 +1143,8 @@ CCARF.q.push(
 [[`Send a follow-up request that includes the original document, the failed extraction, and the specific validation errors.`,
   `元の文書、失敗した抽出結果、具体的な検証エラーを含めた追加のリクエストを送る。`,
   `エラーを添えた再試行はモデルの自己修正を導く。形式の不一致はこれで解決しやすい。`],
- [`Re-run the same prompt with a higher temperature so a different formatting choice is sampled.`,
-  `同じプロンプトを高い temperature で再実行し、別の書式が選ばれるようにする。`,
+ [`Re-run the same prompt with a higher temperature so that a different formatting choice is sampled on the next attempt.`,
+  `同じプロンプトを温度を上げて再実行し、次の試行では別の書式が選ばれるようにする。`,
   `偶然に頼る方法で、誤りの内容を伝えていない。`],
  [`Relax the validation rules so the common alternative formats are accepted without a retry.`,
   `よくある別形式を再試行なしで受け入れるよう、検証ルールを緩める。`,
@@ -1523,9 +1523,9 @@ CCARF.q.push(
  [`Move the build instruction to the very top of the prompt, and repeat it in the job's system prompt and in CLAUDE.md.`,
   `ビルドの指示をプロンプトの最上部に移し、ジョブのシステムプロンプトと CLAUDE.md にも同じ指示を繰り返す。`,
   `遵守率は上がるが、確認するかどうかはモデルの裁量に残る。`],
- [`Add a few-shot example that shows the agent checking the build before it writes any comments.`,
-  `コメントを書く前にビルドを確認する様子を示した few-shot 例を追加する。`,
-  `例示は傾向を強めるだけで、順序の保証にはならない。`],
+ [`Run the build and the review in parallel so the job finishes sooner, and discard the review comments if the build turns out to have failed.`,
+  `ビルドとレビューを並列に実行してジョブを早く終わらせ、ビルドが失敗していた場合はレビューのコメントを破棄する。`,
+  `コメントは既に投稿されており、後から破棄してもレビュー担当の時間は戻らない。順序の問題を並列化で消せない。`],
  [`Ask the agent to state whether the build passed at the start of each review comment.`,
   `各レビューコメントの冒頭で、ビルドが通ったかどうかを述べるようエージェントに求める。`,
   `宣言させても実際に確認した保証はなく、無駄なコメントも消えない。`]],
@@ -1601,4 +1601,152 @@ CCARF.q.push(
   `拒否されたペイロードを見つけて修正版を再送する夜間ジョブを追加する。`,
   `事後の回収であり、数時間の遅れは解消しない。`]],
 `「送る前に検証」はコード側のゲートで強制する。プロンプトの指示や事後の回収では保証にならない。`,1,0]
+);
+/* ===== 追加分: 資料(設定ファイル・ログ・トレース・評価結果)を読ませる問題 6問 ===== */
+CCARF.q.push(
+[2,1,
+`The trace above repeats in the same form for a database timeout and for a policy violation. Which change to the tools lets the agent respond correctly in both cases?`,
+`上のトレースは、データベースのタイムアウトのときも、方針違反のときも同じ形で繰り返されます。両方の場合にエージェントが適切に応答できるようにする、ツール側の変更はどれですか。`,
+[[`Return errorCategory and isRetryable in the payload, so the agent can retry the timeout and explain the policy violation.`,
+  `ペイロードに errorCategory と isRetryable を含めて返し、タイムアウトは再試行させ、方針違反は顧客に説明させる。`,
+  `同じ文字列では回復の判断ができない。分類と再試行可否を構造化して返せば、場合に応じた応答になる。`],
+ [`Add a retry budget to each tool so that repeated failures stop after the first attempt, whatever the error type is.`,
+  `ツールごとに再試行の予算を設け、エラーの種類にかかわらず1回目の試行で打ち切るようにする。`,
+  `一時的障害でも諦めてしまい、解決できるケースを落とす。`],
+ [`Log the underlying exception inside the tool, so that the on-call engineer can classify the failures afterwards.`,
+  `ツールの内部で元の例外をログに記録し、オンコール担当が後から失敗を分類できるようにする。`,
+  `事後の分析には役立つが、実行中のエージェントには何も伝わらない。`],
+ [`Instruct the agent in the system prompt to retry twice and then apologize if the same error text repeats.`,
+  `同じエラー文が繰り返されたら2回再試行して謝罪するよう、システムプロンプトでエージェントに指示する。`,
+  `分類できない情報を前提に手順を固定しており、方針違反でも無駄な再試行が起きる。`]],
+`一律のエラー文字列では回復判断ができない。カテゴリと再試行可否を構造化して返す。`,1,0,
+{"c":"エージェントのトレース(抜粋)","b":`[14:02:11] tool=lookup_order    status=error  payload={"isError":true,"content":"Operation failed"}
+[14:02:12] agent retry 1/3      args unchanged
+[14:02:14] tool=lookup_order    status=error  payload={"isError":true,"content":"Operation failed"}
+[14:02:19] tool=process_refund  status=error  payload={"isError":true,"content":"Operation failed"}
+[14:02:19] agent reply: "I could not complete that. Please try again later."`}],
+
+[3,2,
+`A new team member's sessions ignore the commit-message and test conventions, while the rest of the team sees them applied. What does the configuration above show, and what is the fix?`,
+`新しいメンバーのセッションでは、コミットメッセージとテストの規約が無視されますが、他のメンバーには適用されています。上の設定は何を示しており、どう直すべきですか。`,
+[[`The conventions sit in user-level CLAUDE.md, which version control does not share; move them into the repository's CLAUDE.md.`,
+  `規約がユーザー単位の CLAUDE.md にある。これはバージョン管理で共有されないため、リポジトリの CLAUDE.md へ移す。`,
+  `ユーザー単位の設定はその利用者にしか効かない。チームに配るならプロジェクト単位へ置く。`],
+ [`The repository CLAUDE.md is too short to override the user-level file; add the same conventions to both files.`,
+  `リポジトリの CLAUDE.md が短すぎてユーザー単位のファイルを上書きできない。同じ規約を両方のファイルに書く。`,
+  `長さで優先順位が決まるわけではない。重複管理が増えるだけ。`],
+ [`The allow rule in settings.json is missing the test command for the new member; add Bash(pytest*) to their user settings.`,
+  `settings.json の allow に新メンバー用のテストコマンドが足りない。彼らのユーザー設定に Bash(pytest*) を追加する。`,
+  `実行許可の話で、規約が読み込まれるかどうかとは別。`],
+ [`The conventions conflict with the repository rule about small changes; remove the conflicting line from the repository file.`,
+  `規約が、変更を小さく保つというリポジトリの規則と衝突している。衝突している行をリポジトリ側から削除する。`,
+  `衝突はしていない。原因は設定の置き場所。`]],
+`CLAUDE.md はユーザー単位・プロジェクト単位・ディレクトリ単位の階層。チームに配る規約はプロジェクト単位に置く。`,1,0,
+{"c":"読み込まれている設定","b":`~/.claude/CLAUDE.md          (個人用・コミットされない)
+  - コミットメッセージは Conventional Commits に従う
+  - テストは pytest -q で実行する
+
+<repo>/CLAUDE.md             (コミット済み)
+  - 変更は小さく保つ
+
+<repo>/.claude/settings.json (コミット済み)
+  { "permissions": { "allow": ["Bash(pytest*)"] } }`}],
+
+[1,3,
+`The trace above explains why the report contains no citations. What is the cause?`,
+`上のトレースは、レポートに出典が1つも含まれない理由を示しています。原因はどれですか。`,
+[[`Synthesis was never given the earlier subagents' findings in its prompt, and subagents do not inherit the coordinator's context.`,
+  `統合サブエージェントのプロンプトに先行サブエージェントの知見が渡されておらず、サブエージェントは親のコンテキストを継承しない。`,
+  `渡されていない情報は引用できない。トレースの統合プロンプトにも知見が含まれていない。`],
+ [`The synthesis subagent has no citation tool, so it had no way to attach sources to the claims it wrote.`,
+  `統合サブエージェントに引用用のツールがないため、書いた主張に出典を付ける手段がなかった。`,
+  `出典はツールではなく入力として渡すもの。ツールの有無の問題ではない。`],
+ [`The coordinator ran the three Task calls in sequence, so the earlier findings had expired by the time synthesis ran.`,
+  `コーディネーターが3つの Task 呼び出しを順番に実行したため、統合が走る時点では先の知見が失効していた。`,
+  `知見に有効期限はない。順次実行が原因ではない。`],
+ [`The report passed the length at which the model tracks citations, so they were dropped from the final output.`,
+  `レポートが、モデルが出典を追跡できる長さを超えたため、最終出力から出典が落ちた。`,
+  `そのような長さの閾値はない。入力に出典がないことが原因。`]],
+`サブエージェントは親の文脈を継承しない。必要な知見はプロンプトで明示的に渡す。`,1,0,
+{"c":"実行トレース(抜粋)","b":`coordinator -> Task(web_search)    ok   12 results
+coordinator -> Task(doc_analysis)  ok    8 findings
+coordinator -> Task(synthesis)     ok    report 1,400 words
+
+synthesis subagent prompt (full):
+  "Write a report on the requested topic. Use your knowledge of the subject."
+
+report: citations = 0`}],
+
+[3,4,
+`Review the committed MCP configuration above. Select 2 problems it has.`,
+`上のコミット済みの MCP 設定をレビューしてください。この設定が抱えている問題を2つ選んでください。`,
+[[`The Jira token is written into a committed file, so the credential is exposed to everyone with repository access.`,
+  `Jira のトークンがコミットされるファイルに直書きされており、リポジトリにアクセスできる全員に認証情報が露出している。`,
+  `トークンは環境変数の展開で渡し、ファイルには書かない。コミット済みである点が決定的。`],
+ [`The experimental vector server is shared with the whole team through a project-scoped file instead of user-scoped configuration.`,
+  `実験的なベクトル検索サーバーが、ユーザー単位の設定ではなくプロジェクト単位のファイルでチーム全体に共有されている。`,
+  `個人で試しているサーバーは ~/.claude.json に置く。プロジェクト単位は全員に配る共有ツール用。`],
+ [`The jira server uses npx, which cannot be used to launch MCP servers from a project-scoped file.`,
+  `jira サーバーが npx を使っているが、プロジェクト単位のファイルから MCP サーバーを起動するのに npx は使えない。`,
+  `そのような制限はない。起動コマンドは自由に指定できる。`],
+ [`Two MCP servers cannot be configured at the same time, because tools are discovered per server at connection time.`,
+  `MCP サーバーを同時に2つ設定することはできない。ツールはサーバーごとに接続時に検出されるため。`,
+  `複数サーバーのツールは同時に利用できる。前提が誤り。`],
+ [`The vectors server needs an env block, because without one its tools are not discovered at startup.`,
+  `vectors サーバーには env ブロックが必要である。これがないと起動時にツールが検出されないため。`,
+  `env は必要な場合に書くもので、ツール検出の条件ではない。`]],
+`秘密情報は環境変数の展開で渡す。共有したいサーバーはプロジェクト単位、個人用はユーザー単位に置く。`,2,0,
+{"c":".mcp.json(リポジトリにコミット済み)","b":`{
+  "mcpServers": {
+    "jira":    { "command": "npx",
+                 "args": ["-y", "@team/jira-mcp"],
+                 "env":  { "JIRA_TOKEN": "ATATT3xFfGF0abc123..." } },
+    "vectors": { "command": "python",
+                 "args": ["./experiments/vector_mcp.py"] }
+  }
+}`}],
+
+[4,5,
+`Based on the table above, which change restores developer trust fastest without giving up real findings?`,
+`上の表に基づくと、本当の指摘を失わずに開発者の信頼を最も早く回復できる変更はどれですか。`,
+[[`Disable the race-condition and style categories for now, and keep improving their criteria offline.`,
+  `race-condition と style のカテゴリを当面無効化し、その裏で基準の改善を続ける。`,
+  `誤検知率が8割を超える2カテゴリが信頼を壊している。外せば残る指摘の対応率は高い。`],
+ [`Lower the severity of every category so that no single category can block a merge.`,
+  `すべてのカテゴリの重大度を下げ、どのカテゴリもマージを止められないようにする。`,
+  `指摘の量と質は変わらず、security のような対応率の高いカテゴリの優先度まで下げてしまう。`],
+ [`Reduce the volume by reporting only the ten highest-severity findings per pull request.`,
+  `1プルリクエストあたり重大度の高い上位10件だけを報告して、量を減らす。`,
+  `誤検知が上位に入り続け、本当の指摘が押し出される可能性がある。`],
+ [`Add a confidence score to every finding and ask developers to sort the list by it.`,
+  `すべての指摘に確信度スコアを付け、開発者にそれで並べ替えてもらう。`,
+  `較正されていないスコアで並べても、誤検知の多さは変わらない。`]],
+`誤検知率の高いカテゴリは一時的に外して信頼を回復し、その裏で基準を具体化する。`,1,0,
+{"c":"直近30プルリクエストのレビュー結果","b":`カテゴリ          指摘数   開発者が対応   誤検知率
+security             18         17          6%
+null-safety          24         21         13%
+race-condition       31          4         87%
+style                52          9         82%`}],
+
+[5,6,
+`The team proposes removing human review wherever overall accuracy is above 95%. What does the table above show about that proposal?`,
+`全体の精度が95%を超えている範囲では人のレビューを外す、という提案が出ています。上の表はその提案について何を示していますか。`,
+[[`Overall accuracy hides a weak segment: handwritten receipts, and especially their tax id field, still need review.`,
+  `全体の精度が弱い区分を隠している。手書きの領収書、特にその税務IDのフィールドにはレビューが必要。`,
+  `全体96.9%でも、手書き領収書の税務IDは71.5%。区分別に見ないと自動化の判断を誤る。`],
+ [`The proposal is sound, because every document type clears the 95% threshold on at least one of the measures.`,
+  `提案は妥当である。どの文書種別も、いずれかの指標では95%の基準を超えているため。`,
+  `基準を満たさない指標がある区分を見逃している。`],
+ [`The proposal is sound once receipts are re-weighted, because they account for only 13% of the volume.`,
+  `領収書の重みを調整すれば提案は妥当である。全体の13%しか占めないため。`,
+  `件数が少なくても誤りはそのまま下流に流れる。割合は精度の低さを打ち消さない。`],
+ [`The table cannot support the decision, because accuracy has to be measured per reviewer rather than per document type.`,
+  `この表では判断できない。精度は文書種別ではなくレビュー担当ごとに測る必要があるため。`,
+  `自動化の判断に必要なのは区分別の精度。担当者別の測定は別の目的。`]],
+`全体の精度は弱い区分を隠す。自動化の前に文書種別とフィールドごとに精度を確認する。`,1,0,
+{"c":"抽出精度(直近10,000件)","b":`文書種別           件数割合   フィールド精度   supplier_tax_id
+invoice                62%          98.4%            99.1%
+purchase_order         25%          97.9%            98.7%
+receipt (手書き)       13%          89.2%            71.5%
+全体                  100%          96.9%            95.8%`}]
 );
