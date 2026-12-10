@@ -108,7 +108,7 @@ function home(){closePop();
  app.innerHTML=`
  <h1>Claude認定 アーキテクト 練習問題</h1>
  <p class="sub">CCAR-F / CCAR-P の公式 Exam Guide (v1.1) のブループリント・シナリオ・公式サンプル問題に沿って作成した練習問題です(非公式・実試験とは無関係)。</p>
- <div class="row" style="margin-bottom:14px"><a class="chip" style="text-decoration:none;display:inline-flex;align-items:center" href="index.html">📝 Developer版 (CCDV) の練習問題</a><a class="chip" style="text-decoration:none;display:inline-flex;align-items:center" href="glossary.html">📖 用語集</a></div>
+ <div class="row" style="margin-bottom:14px"><a class="chip" style="text-decoration:none;display:inline-flex;align-items:center" href="index.html">📝 Developer版 (CCDV) の練習問題</a><a class="chip" style="text-decoration:none;display:inline-flex;align-items:center" href="glossary.html">📖 用語集</a><a class="chip" style="text-decoration:none;display:inline-flex;align-items:center" href="guide-ccar-f.html">📘 CCAR-F 試験ガイド(日本語訳)</a><a class="chip" style="text-decoration:none;display:inline-flex;align-items:center" href="guide-ccar-p.html">📕 CCAR-P 試験ガイド(日本語訳)</a></div>
  <div class="card"><h2 style="margin-top:0">試験</h2><div class="row" id="ex">
   ${Object.keys(EX).map(v=>`<button class="chip ${cfg.exam===v?'on':''}" data-v="${v}">${EX[v].code}</button>`).join("")}</div>
  <p class="sub" style="margin:8px 0 0">${d.name}<br>本番: ${d.items}問 / ${d.minutes}分${d.scen.length?` / 6シナリオ中4つが出題`:""} / 合格スコア 720/1000</p>
