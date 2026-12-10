@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d97757">
+<title>Claude認定 アーキテクト 練習問題 (CCAR-F / CCAR-P)</title>
+<style>
+:root{--bg:#faf9f5;--card:#fff;--ink:#1f1e1d;--mut:#6b6a68;--line:#e4e1d8;--acc:#d97757;--ok:#2e7d32;--okbg:#e8f5e9;--ng:#c62828;--ngbg:#fdecea;--sel:#fff3ec}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1b19;--card:#262522;--ink:#f1efe8;--mut:#a5a299;--line:#3b3a36;--ok:#7bd88a;--okbg:#1f3322;--ng:#ff8a80;--ngbg:#3a2220;--sel:#3a2b24}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.25rem;margin:8px 0 4px}h2{font-size:1.05rem;margin:20px 0 8px}
+p.sub{color:var(--mut);margin:0 0 12px;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;color:inherit;cursor:pointer}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip.sm{min-height:34px;padding:2px 12px;font-size:.85rem}
+.btn{display:block;width:100%;border:0;border-radius:12px;background:var(--acc);color:#fff;padding:14px;font-weight:700;min-height:48px}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.btn:disabled{opacity:.45}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.85rem;color:var(--mut);margin-bottom:6px}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:14px}.bar i{display:block;height:100%;background:var(--acc);width:0}
+.tag{display:inline-block;font-size:.75rem;background:var(--sel);color:var(--acc);border-radius:6px;padding:2px 8px;margin-bottom:8px}
+.q{font-size:1.02rem;margin:0 0 12px}
+.hint{color:var(--mut);font-size:.85rem;margin:-4px 0 10px}
+.opt{display:flex;gap:10px;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;min-height:48px}
+.opt>b{flex:0 0 1.4em;color:var(--mut)}
+.opt .ot{flex:1;min-width:0}
+.opt.sel{border-color:var(--acc);background:var(--sel)}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.ng{border-color:var(--ng);background:var(--ngbg)}
+.opt.dis{cursor:default}
+.en,.ja{display:block}
+body.L-en .ja{display:none}
+body.L-ja .en{display:none}
+body.L-both .ja{color:var(--mut);font-size:.9em;margin-top:4px;padding-top:4px;border-top:1px dashed var(--line)}
+.why{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--bg);font-size:.88rem;line-height:1.55}
+.why b{margin-right:4px}
+.why.c b{color:var(--ok)}.why.w b{color:var(--ng)}
+.exp{border-left:4px solid var(--acc);padding:10px 12px;background:var(--sel);border-radius:8px;margin:12px 0;font-size:.95rem}
+.rv{margin:8px 0 0;padding:0;list-style:none}
+.rv li{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;font-size:.9rem}
+.rv li.c{border-color:var(--ok)}
+.res{font-size:2.4rem;font-weight:800;color:var(--acc);margin:0}
+.dom{display:flex;align-items:center;gap:8px;font-size:.85rem;margin:6px 0}.dom span:first-child{flex:0 0 46%}
+.dom .bar{flex:1;margin:0}.dom span:last-child{flex:0 0 3.2em;text-align:right}
+small.note{color:var(--mut);display:block;margin-top:14px;font-size:.78rem}
+.gl{border-bottom:1.5px dotted var(--acc);cursor:help}
+.gl.on{background:var(--sel);border-radius:3px}
+#ov{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.35);z-index:10}
+#pop{position:fixed;left:0;right:0;bottom:0;z-index:11;max-width:720px;margin:0 auto;background:var(--card);color:var(--ink);border-radius:16px 16px 0 0;padding:16px 18px calc(16px + env(safe-area-inset-bottom));max-height:70vh;overflow:auto;box-shadow:0 -4px 24px rgba(0,0,0,.25);line-height:1.65}
+#pop .pt{font-weight:800;font-size:1.1rem}#pop .pr{color:var(--mut);font-size:.85rem;margin-left:8px}
+#pop .tgs{margin:6px 0}#pop .tgs span{display:inline-block;font-size:.72rem;border-radius:6px;padding:1px 7px;margin-right:4px;border:1px solid var(--line);color:var(--mut)}
+#pop .tgs .L{border-color:var(--ng);color:var(--ng)}#pop .tgs .C{border-color:var(--acc);color:var(--acc)}#pop .tgs .O{border-color:var(--ok);color:var(--ok)}
+#pop p{margin:8px 0;font-size:.95rem}#pop .pp{border-left:4px solid var(--acc);background:var(--sel);border-radius:8px;padding:8px 10px;font-size:.9rem}
+#pop .row{margin-top:12px}#pop a.chip{text-decoration:none;display:inline-flex;align-items:center}
+</style>
+</head>
+<body class="L-both">
+<div class="wrap" id="app"></div>
+<div id="ov" hidden></div><div id="pop" hidden role="dialog" aria-modal="true"></div>
+<script src="glossary-data.js"></script>
+<script src="data-ccar-f.js"></script>
+<script src="data-ccar-p.js"></script>
+<script src="ccar-app.js"></script>
+</body>
+</html>
